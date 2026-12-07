@@ -9,6 +9,7 @@ export type Image = {
   width: number;
 };
 
+/** One pickable anthem. Same shape as the `Anthem` stored on a license. */
 export type Catalog = {
   id: string;
   name: string;

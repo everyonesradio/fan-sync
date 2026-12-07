@@ -1,22 +1,9 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
-
 /** @type {import('next').NextConfig} */
-const withFonts = require("next-fonts");
-const withTM = require("next-transpile-modules")([
-  "@react95/core",
-  "@react95/icons",
-]);
-
 const nextConfig = {
   reactStrictMode: true,
   images: {
     remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "i.scdn.co",
-        pathname: "**",
-      },
+      { protocol: "https", hostname: "i.scdn.co", pathname: "**" },
       {
         protocol: "https",
         hostname: "firebasestorage.googleapis.com",
@@ -24,6 +11,34 @@ const nextConfig = {
       },
     ],
   },
+  // Share images read bundled fonts from disk at runtime.
+  outputFileTracingIncludes: {
+    "/api/og/license/[id]": ["./assets/fonts/**/*"],
+  },
+  async redirects() {
+    return [
+      { source: "/sgawd", destination: "/a/sgawd", permanent: true },
+      { source: "/upload", destination: "/", permanent: false },
+      { source: "/form", destination: "/", permanent: false },
+      { source: "/anthem", destination: "/", permanent: false },
+      { source: "/signature", destination: "/", permanent: false },
+    ];
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(self), microphone=(), geolocation=()",
+          },
+        ],
+      },
+    ];
+  },
 };
 
-module.exports = withTM(withFonts(nextConfig));
+module.exports = nextConfig;

@@ -1,0 +1,61 @@
+// ** Custom Components, Hooks, Utils, etc.
+import { fromLicense } from "@/components/license/fromLicense";
+import { demoCard } from "@/fixtures/demo";
+import { demoAllowed } from "@/server/loaders";
+import {
+  FORMATS,
+  renderLicenseImage,
+  type Format,
+} from "@/server/og/license-image";
+import { publicLicense } from "@/server/services/licenses";
+import type { License } from "@/types/api";
+import prisma from "@lib/prisma";
+
+export const runtime = "nodejs";
+
+/** /api/og/license/ABC12345678?format=story|square|og[&download=1] */
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
+  const { searchParams, origin } = new URL(request.url);
+  const format = (searchParams.get("format") ?? "og") as Format;
+  if (!(format in FORMATS))
+    return new Response("Unknown format", { status: 400 });
+
+  const base = process.env.NEXT_PUBLIC_BASE_URL ?? origin;
+  let data;
+
+  if (id === "DEM00001204" && demoAllowed()) {
+    const card = demoCard();
+    data = {
+      ...card,
+      artist: { ...card.artist, imageUrl: `${origin}${card.artist.imageUrl}` },
+    };
+  } else {
+    if (!/^[A-Z]{3}\d{8}$/.test(id))
+      return new Response("Not found", { status: 404 });
+    const fan = await prisma.fan.findUnique({
+      where: { uuid: id },
+      include: { artist: true },
+    });
+    if (!fan || fan.hidden || !fan.artist)
+      return new Response("Not found", { status: 404 });
+    data = fromLicense(publicLicense(fan, fan.artist) as unknown as License);
+  }
+
+  const image = await renderLicenseImage(data, format, `${base}/license/${id}`);
+  const headers = new Headers(image.headers);
+  headers.set(
+    "Cache-Control",
+    "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800"
+  );
+  if (searchParams.get("download")) {
+    headers.set(
+      "Content-Disposition",
+      `attachment; filename="fansync-${id}-${format}.png"`
+    );
+  }
+  return new Response(image.body, { status: 200, headers });
+}

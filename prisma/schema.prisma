@@ -1,8 +1,4 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+// Schema changes are applied by hand with `npm run db:push`, never on deploy.
 
 generator client {
   provider = "prisma-client-js"
@@ -13,24 +9,109 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+/// One row per artist a fan has made a license for. Created on first pick from search.
+model Artist {
+  id            String       @id @default(auto()) @map("_id") @db.ObjectId
+  spotifyId     String       @unique
+  slug          String       @unique
+  name          String
+  imageUrl      String?
+  followers     Int          @default(0)
+  genres        String[]
+  theme         ArtistTheme?
+  /// Unofficial until the artist (or their team) claims the page with us.
+  claimed       Boolean      @default(false)
+  claimedAt     DateTime?
+  /// Atomic counter behind "fan #1,204". Only ever incremented.
+  licenseCount  Int          @default(0)
+  catalog       Json?
+  catalogAt     DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  fans          Fan[]
+}
+
+type ArtistTheme {
+  accent String
+  ink    String
+  paper  String
+  glow   String
+}
+
 model Fan {
-  id             String    @id @default(auto()) @map("_id") @db.ObjectId
-  uuid           String    @unique
-  profilePicture String
-  timestamp      DateTime?
-  dob            String
-  email          String
-  fullname       String
-  location       String
-  username       String
-  signature      String?
-  anthem         Anthem?
+  id              String    @id @default(auto()) @map("_id") @db.ObjectId
+  /// Public license id used in links (/license/ABC12345678).
+  uuid            String    @unique
+  artistId        String?   @db.ObjectId
+  artist          Artist?   @relation(fields: [artistId], references: [id])
+  /// "fan #N of artist". Legacy rows have none until migrated.
+  licenseNumber   Int?
+
+  // Private: never returned by public procedures.
+  email           String
+  fullname        String
+  /// Legacy only. New licenses check age at signup and do not store the date.
+  dob             String?
+  ageCheckedAt    DateTime?
+  termsAcceptedAt DateTime?
+  marketingOptIn  Boolean   @default(false)
+  marketingAt     DateTime?
+  editTokenHash   String?
+
+  // Public
+  username        String
+  location        String
+  profilePicture  String
+  photoPath       String?
+  /// Legacy PNG data URL. New licenses store `signaturePath` (SVG path data).
+  signature       String?
+  signaturePath   String?
+  anthem          Anthem?
+  /// Flat copies of the anthem for groupBy on artist pages.
+  anthemId        String?
+  anthemName      String?
+
+  isPublic        Boolean   @default(false)
+  hidden          Boolean   @default(false)
+  hiddenReason    String?
+  reportCount     Int       @default(0)
+
+  timestamp       DateTime?
+  updatedAt       DateTime? @updatedAt
+
+  @@index([artistId, isPublic, hidden])
+  @@index([email, artistId])
+  @@index([anthemId])
+}
+
+model Report {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  fanUuid   String
+  reason    String
+  note      String?
+  ipHash    String
+  resolved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([fanUuid])
+}
+
+/// Fixed-window rate limit counters. Add a TTL index on resetAt in Atlas
+/// (expireAfterSeconds: 0) so old windows clean themselves up.
+model RateLimit {
+  id      String   @id @default(auto()) @map("_id") @db.ObjectId
+  key     String   @unique
+  count   Int
+  resetAt DateTime
 }
 
 model Waitlist {
-  id        String    @id @default(auto()) @map("_id") @db.ObjectId
-  email     String
-  timestamp DateTime?
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  email      String
+  role       String?
+  artistName String?
+  note       String?
+  timestamp  DateTime?
 }
 
 type Anthem {
@@ -38,7 +119,7 @@ type Anthem {
   name         String
   preview_url  String?
   track_url    String
-  artists      Artist[]
+  artists      AnthemArtist[]
   images       Image[]
   album_name   String
   album_type   String
@@ -46,7 +127,7 @@ type Anthem {
   release_date String
 }
 
-type Artist {
+type AnthemArtist {
   id   String
   name String
 }

@@ -20,6 +20,9 @@ const spotifyId = z.string().regex(/^[A-Za-z0-9]{22}$/);
 /** Cities show on artist pages only once this many fans share them. */
 export const CITY_MIN_FANS = 3;
 
+const byCount = <T extends { _count: { _all: number } }>(rows: T[]) =>
+  [...rows].sort((a, b) => b._count._all - a._count._all);
+
 export const artistsRouter = createTRPCRouter({
   search: publicProcedure
     .input(z.object({ q: z.string().trim().min(1).max(80) }))
@@ -74,26 +77,25 @@ export const artistsRouter = createTRPCRouter({
           by: ["anthemId", "anthemName"],
           where: { ...where, anthemId: { not: null } },
           _count: { _all: true },
-          orderBy: { _count: { anthemId: "desc" } },
-          take: 5,
         }),
         ctx.prisma.fan.groupBy({
           by: ["location"],
           where,
           _count: { _all: true },
-          orderBy: { _count: { location: "desc" } },
-          take: 12,
         }),
       ]);
 
       return {
         total,
-        topAnthems: anthems.map((a) => ({
-          id: a.anthemId!,
-          name: a.anthemName ?? "",
-          count: a._count._all,
-        })),
-        cities: cities
+        // Sorted here: Prisma's groupBy orderBy on _count isn't reliable on MongoDB.
+        topAnthems: byCount(anthems)
+          .slice(0, 5)
+          .map((a) => ({
+            id: a.anthemId!,
+            name: a.anthemName ?? "",
+            count: a._count._all,
+          })),
+        cities: byCount(cities)
           .filter((c) => c._count._all >= CITY_MIN_FANS)
           .slice(0, 8)
           .map((c) => ({ city: c.location, count: c._count._all })),

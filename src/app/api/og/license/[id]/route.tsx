@@ -13,6 +13,12 @@ import prisma from "@lib/prisma";
 
 export const runtime = "nodejs";
 
+/** Satori only loads absolute URLs; local assets like /images/... need the origin. */
+const absolute = <T extends string | null | undefined>(
+  url: T,
+  origin: string
+): T => (url?.startsWith("/") ? `${origin}${url}` : url) as T;
+
 /** /api/og/license/ABC12345678?format=story|square|og[&download=1] */
 export async function GET(
   request: Request,
@@ -28,11 +34,7 @@ export async function GET(
   let data;
 
   if (id === "DEM00001204" && demoAllowed()) {
-    const card = demoCard();
-    data = {
-      ...card,
-      artist: { ...card.artist, imageUrl: `${origin}${card.artist.imageUrl}` },
-    };
+    data = demoCard();
   } else {
     if (!/^[A-Z]{3}\d{8}$/.test(id))
       return new Response("Not found", { status: 404 });
@@ -44,6 +46,19 @@ export async function GET(
       return new Response("Not found", { status: 404 });
     data = fromLicense(publicLicense(fan, fan.artist) as unknown as License);
   }
+
+  data = {
+    ...data,
+    photoUrl: absolute(data.photoUrl, origin),
+    artist: {
+      ...data.artist,
+      imageUrl: absolute(data.artist.imageUrl, origin),
+    },
+    anthem: data.anthem && {
+      ...data.anthem,
+      imageUrl: absolute(data.anthem.imageUrl, origin),
+    },
+  };
 
   const image = await renderLicenseImage(data, format, `${base}/license/${id}`);
   const headers = new Headers(image.headers);

@@ -10,6 +10,7 @@ import superjson from "superjson";
 import { ZodError } from "zod";
 
 // ** Custom Components, Hooks, Utils, etc.
+import { hashIp } from "@/server/security/tokens";
 import prisma from "@lib/prisma";
 
 /**
@@ -21,11 +22,28 @@ import prisma from "@lib/prisma";
  *
  * @see https://trpc.io/docs/context
  */
+export const clientIp = (
+  headers: Record<string, string | string[] | undefined>
+) => {
+  const forwarded = headers["x-forwarded-for"];
+  const first = Array.isArray(forwarded)
+    ? forwarded[0]
+    : forwarded?.split(",")[0];
+  const real = headers["x-real-ip"];
+  return (first ?? (Array.isArray(real) ? real[0] : real) ?? "unknown").trim();
+};
+
 export const createTRPCContext = async (opts: CreateNextContextOptions) => {
-  const { req: _req, res: _res } = opts;
+  const ip = clientIp(opts.req.headers);
+
+  const country = opts.req.headers["x-vercel-ip-country"];
 
   return {
     prisma,
+    ip,
+    ipHash: hashIp(ip),
+    /** Two-letter country from Vercel's edge, used for the EU/UK age floor. */
+    country: typeof country === "string" ? country : null,
   };
 };
 
@@ -89,8 +107,8 @@ const timingMiddleware = t.middleware(async ({ next, path }) => {
 
   const result = await next();
 
-  const end = Date.now();
-  console.log(`[TRPC] ${path} took ${end - start}ms to execute`);
+  if (t._config.isDev)
+    console.log(`[TRPC] ${path} took ${Date.now() - start}ms`);
 
   return result;
 });

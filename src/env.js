@@ -1,6 +1,10 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
+/**
+ * Secrets live in `server`. Nothing secret may start with NEXT_PUBLIC_,
+ * because Next.js inlines those into the browser bundle.
+ */
 export const env = createEnv({
   shared: {
     NEXT_PUBLIC_BASE_URL: z.string().url(),
@@ -13,63 +17,55 @@ export const env = createEnv({
       .enum(["development", "test", "production"])
       .default("development"),
 
-    FIREBASE_API_KEY: z.string(),
-    FIREBASE_AUTH_DOMAIN: z.string(),
-    FIREBASE_PROJECT_ID: z.string(),
-    FIREBASE_STORAGE_BUCKET: z.string(),
-    FIREBASE_MESSAGING_SENDER_ID: z.string(),
-    FIREBASE_APP_ID: z.string(),
-    FIREBASE_MEASUREMENT_ID: z.string(),
+    /** Vercel Blob (fan photos). Optional: on Vercel, OIDC from the store connection works too. */
+    BLOB_READ_WRITE_TOKEN: z.string().optional(),
+    SPOTIFY_CLIENT_ID: z.string(),
+    SPOTIFY_CLIENT_SECRET: z.string(),
+
+    // Signs edit links, unsubscribe links and hashes IPs for rate limiting.
+    APP_SECRET: z.string().min(32),
+    // Lets the team hide reported licenses. Leave unset to disable moderation calls.
+    ADMIN_SECRET: z.string().min(16).optional(),
 
     SENDGRID_API_KEY: z.string(),
     DEFAULT_MAIL_FROM: z.string(),
+    // CAN-SPAM needs a physical postal address in every commercial email.
+    MAIL_POSTAL_ADDRESS: z.string().default("Everyone · postal address TBD"),
+
+    // Optional Cloudflare Turnstile. When unset, create relies on honeypot + timing + rate limits.
+    TURNSTILE_SECRET_KEY: z.string().optional(),
+
+    // Order of preview sources: spotify,deezer,itunes. Deezer is off by default (see docs/previews.md).
+    PREVIEW_PROVIDERS: z.string().default("spotify"),
   },
 
-  /**
-   * Specify your client-side environment variables schema here. This way you can ensure the app
-   * isn't built with invalid env vars. To expose them to the client, prefix them with
-   * `NEXT_PUBLIC_`.
-   */
   client: {
-    NEXT_PUBLIC_SPOTIFY_CLIENT_ID: z.string(),
-    NEXT_PUBLIC_SPOTIFY_CLIENT_SECRET: z.string(),
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().optional(),
   },
 
-  /**
-   * You can't destruct `process.env` as a regular object in the Next.js edge runtimes (e.g.
-   * middlewares) or client-side so we need to destruct manually.
-   */
   runtimeEnv: {
     DATABASE_URL: process.env.DATABASE_URL,
-
     NODE_ENV: process.env.NODE_ENV,
 
-    NEXT_PUBLIC_SPOTIFY_CLIENT_ID: process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID,
-    NEXT_PUBLIC_SPOTIFY_CLIENT_SECRET:
-      process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_SECRET,
+    BLOB_READ_WRITE_TOKEN: process.env.BLOB_READ_WRITE_TOKEN,
+    SPOTIFY_CLIENT_ID: process.env.SPOTIFY_CLIENT_ID,
+    SPOTIFY_CLIENT_SECRET: process.env.SPOTIFY_CLIENT_SECRET,
 
-    FIREBASE_API_KEY: process.env.FIREBASE_API_KEY,
-    FIREBASE_AUTH_DOMAIN: process.env.FIREBASE_AUTH_DOMAIN,
-    FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID,
-    FIREBASE_STORAGE_BUCKET: process.env.FIREBASE_STORAGE_BUCKET,
-    FIREBASE_MESSAGING_SENDER_ID: process.env.FIREBASE_MESSAGING_SENDER_ID,
-    FIREBASE_APP_ID: process.env.FIREBASE_APP_ID,
-    FIREBASE_MEASUREMENT_ID: process.env.FIREBASE_MEASUREMENT_ID,
+    APP_SECRET: process.env.APP_SECRET,
+    ADMIN_SECRET: process.env.ADMIN_SECRET,
 
     SENDGRID_API_KEY: process.env.SENDGRID_API_KEY,
     DEFAULT_MAIL_FROM: process.env.DEFAULT_MAIL_FROM,
+    MAIL_POSTAL_ADDRESS: process.env.MAIL_POSTAL_ADDRESS,
+
+    TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY,
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
+
+    PREVIEW_PROVIDERS: process.env.PREVIEW_PROVIDERS,
 
     NEXT_PUBLIC_BASE_URL: process.env.NEXT_PUBLIC_BASE_URL,
   },
 
-  /**
-   * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially
-   * useful for Docker builds.
-   */
   skipValidation: !!process.env.SKIP_ENV_VALIDATION,
-  /**
-   * Makes it so that empty strings are treated as undefined. `SOME_VAR: z.string()` and
-   * `SOME_VAR=''` will throw an error.
-   */
   emptyStringAsUndefined: true,
 });

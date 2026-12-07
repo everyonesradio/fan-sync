@@ -25,15 +25,18 @@ No database or Spotify keys? Open `/a/demo/new` (the builder on fixture data) an
 
 ## How it fits together
 
-- **Pages router** (`src/pages`): `/` search, `/a/[slug]` artist page, `/a/[slug]/new` builder, `/license/[id]`, `/license/[id]/manage`, `/explore`, `/artists`, `/privacy`, `/terms`, `/lost`, `/unsubscribe`, `/styleguide`.
+- **Pages router** (`src/pages`): `/` search, `/a/[slug]` artist page, `/a/[slug]/new` builder, `/license/[id]`, `/license/[id]/manage`, `/explore`, `/artists`, `/privacy`, `/terms`, `/lost`, `/unsubscribe`, `/styleguide`, and the artist dashboard at `/dashboard` (`/dashboard/login`, `/dashboard/[slug]`).
 - **App router route handlers** (`src/app/api`): `upload` (photo → sharp → Vercel Blob) and `og/license/[id]` (share images via `next/og`).
-- **tRPC** (`src/server/api/routers`): `artists`, `licenses`, `explore`, `moderation`, `waitlist`. Every procedure is rate limited per hashed IP.
+- **tRPC** (`src/server/api/routers`): `artists`, `licenses`, `explore`, `moderation`, `waitlist`, `dashboard`. Every procedure is rate limited per hashed IP. Dashboard calls also need an artist session (see `docs/adr/0004-artist-dashboard-sign-in.md`).
+- **Fan history** (`FanEvent`, `src/server/services/history.ts`): one row per thing a fan did with an artist (license, release sign-up, show, early listen, tier). Artists see it per fan and in the CSV; tiers count it.
 - **Spotify** (`src/server/spotify`): a small fetch client, no SDK. The catalog is cached on the `Artist` row for a day.
 - **The card** (`src/components/license`): a DOM card in CSS 3D while building, a floating three.js card once issued. See `docs/adr/0001-css-3d-card.md`.
 
 ## Privacy model
 
 Public procedures return `publicLicense()` only: handle, photo, city, anthem, signature, number. Email, name and consent records never leave the server except to the owner, who proves it with an edit token. We store only a hash of that token. The token reaches the fan in the welcome email, in the URL fragment, so it never hits server logs. Date of birth is checked and dropped.
+
+Artist teams see every license for their page, but name and email only for fans who turned on "Let {artist}'s team contact me" (`artistOptIn`). The CSV export has only those fans.
 
 ## Docs
 

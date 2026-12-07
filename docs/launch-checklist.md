@@ -14,6 +14,10 @@ The code is ready. These steps need a human with access to Vercel, Spotify, Mong
 - [ ] Run `npm run migrate:legacy` (after the dry run above) **with Blob credentials set**. It copies legacy photos from Firebase into Blob, stripping EXIF on the way, and points the licenses at the new URLs. Check the "Moved N photos" line.
 - [ ] Then retire Firebase: empty the `licenses/` folder in the bucket, delete the `FIREBASE_*` variables in Vercel, and remove the `firebasestorage.googleapis.com` entry from `next.config.js` images.
 
+## Claiming an artist
+
+When we've confirmed an artist or their team, call `moderation.claim` with `{ adminSecret, slug, claimed: true, ownerEmails: ["manager@label.com"] }`. The page turns official, and those emails can sign in at `/dashboard/login`. Owners add teammates themselves under Team.
+
 ## Email
 
 - [ ] Authenticate the sending domain in SendGrid: SPF, DKIM, DMARC.

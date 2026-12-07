@@ -15,6 +15,7 @@
 import { PrismaClient } from "@prisma/client";
 
 import { ensureArtist } from "@/server/services/artists";
+import { EVENT_TYPES, recordEvent } from "@/server/services/history";
 import { copyPhotoFromUrl, looksLikeOwnPhoto } from "@/server/services/storage";
 
 /** The artist row (name, Spotify photo, theme) comes from Spotify, like any other. */
@@ -68,6 +69,13 @@ async function main() {
             ? { profilePicture: photo.url, photoPath: photo.path }
             : {}),
         },
+      });
+      await recordEvent(prisma, {
+        fanId: fan.id,
+        artistId: artist.id,
+        type: "license",
+        label: EVENT_TYPES.license,
+        at: fan.timestamp ?? undefined,
       });
     }
     await prisma.artist.update({

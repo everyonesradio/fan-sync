@@ -71,6 +71,12 @@ const makePrisma = () => ({
     update: vi.fn(async () => ({ licenseCount: 8 })),
   },
   report: { findFirst: vi.fn(), create: vi.fn(), deleteMany: vi.fn() },
+  fanEvent: {
+    findFirst: vi.fn(async () => null),
+    findMany: vi.fn(async () => []),
+    create: vi.fn(),
+    deleteMany: vi.fn(),
+  },
 });
 
 let prisma: ReturnType<typeof makePrisma>;
@@ -179,6 +185,26 @@ describe("licenses.create", () => {
     expect(data.username).toBe("adaokafor");
     expect(data).not.toHaveProperty("dob");
     expect(data.editTokenHash).toBe(hashToken(result.editToken));
+  });
+
+  it("starts the fan's history and ignores artist sharing for unclaimed pages", async () => {
+    const input = { ...validInput(), artistOptIn: true };
+    const catalog = (await import("@/server/services/catalog")) as unknown as {
+      getCatalog: ReturnType<typeof vi.fn>;
+    };
+    catalog.getCatalog.mockResolvedValueOnce([
+      { ...DEMO_CATALOG[1]!, id: input.anthem.id },
+    ]);
+    await caller().licenses.create(input);
+    const data = (
+      prisma.fan.create.mock.calls[0] as unknown as [
+        { data: Record<string, unknown> },
+      ]
+    )[0].data;
+    expect(data.artistOptIn).toBe(false);
+    expect(prisma.fanEvent.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ type: "license", artistId: artist.id }),
+    });
   });
 
   it("blocks under-13s and EU under-16s", async () => {

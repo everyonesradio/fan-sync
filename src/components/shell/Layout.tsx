@@ -58,6 +58,9 @@ export const SiteFooter = () => (
         <Link href='/lost' className='hover:text-bone'>
           Lost your link?
         </Link>
+        <Link href='/dashboard' className='hover:text-bone'>
+          Artist sign in
+        </Link>
       </nav>
     </div>
   </footer>

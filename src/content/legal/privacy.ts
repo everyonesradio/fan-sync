@@ -69,7 +69,8 @@ const privacy: LegalDoc = {
       body: [
         "Your public license link, and explore if you opt in, show only your username, photo, city, anthem, artist, license number and signature.",
         "We never show your email, date of birth or full name publicly.",
-        "If an artist later claims their page, we may offer you the chance to hear from them. Only if you say yes, in a separate opt-in shown at that time, will we share your username and email with that artist.",
+        "Once an artist has claimed their page, you can let their team contact you. Only if you turn that on, on the license form or later from your manage link, do we share your name, email, username, city and FanSync history with that artist's team, who can see it in their dashboard and export it. You can turn it off at any time; that stops new exports but can't recall copies the artist already downloaded.",
+        "An artist's team always sees licenses for their page without contact details: license number, username, city, anthem and history.",
         "We don't sell your personal information. We don't share it for cross-context behavioral advertising.",
         "We may disclose information if the law requires it, or to protect people from harm.",
       ],

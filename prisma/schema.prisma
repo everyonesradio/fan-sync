@@ -11,26 +11,64 @@ datasource db {
 
 /// One row per artist a fan has made a license for. Created on first pick from search.
 model Artist {
-  id            String       @id @default(auto()) @map("_id") @db.ObjectId
-  spotifyId     String       @unique
-  slug          String       @unique
-  name          String
-  imageUrl      String?
-  followers     Int          @default(0)
-  genres        String[]
-  theme         ArtistTheme?
+  id              String       @id @default(auto()) @map("_id") @db.ObjectId
+  spotifyId       String       @unique
+  slug            String       @unique
+  name            String
+  imageUrl        String?
+  followers       Int          @default(0)
+  genres          String[]
+  theme           ArtistTheme?
   /// Unofficial until the artist (or their team) claims the page with us.
-  claimed       Boolean      @default(false)
-  claimedAt     DateTime?
+  claimed         Boolean      @default(false)
+  claimedAt       DateTime?
   /// Atomic counter behind "fan #1,204". Only ever incremented.
-  licenseCount  Int          @default(0)
-  catalog       Json?
-  catalogAt     DateTime?
+  licenseCount    Int          @default(0)
+  catalog         Json?
+  catalogAt       DateTime?
   /// Last time name, photo and followers were re-read from Spotify.
   spotifySyncedAt DateTime?
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-  fans          Fan[]
+  /// People who can sign in to this artist's dashboard. Lowercase. Set by us on claim.
+  ownerEmails     String[]
+  /// Header image chosen by a claimed artist. Wins over the Spotify photo.
+  headerImageUrl  String?
+  headerImagePath String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  fans            Fan[]
+  events          FanEvent[]
+
+  @@index([ownerEmails])
+}
+
+/// One-time sign-in links for artist dashboards. Only the hash is stored.
+model LoginToken {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  email     String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([email])
+}
+
+/// Fan history: what a fan has done in FanSync. Inner Circle tiers count these.
+model FanEvent {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  fanId     String   @db.ObjectId
+  fan       Fan      @relation(fields: [fanId], references: [id], onDelete: Cascade)
+  artistId  String   @db.ObjectId
+  artist    Artist   @relation(fields: [artistId], references: [id])
+  /// license | presave | show | listen | tier
+  type      String
+  label     String
+  /// The release, show, listen or tier this event is about.
+  refId     String?
+  createdAt DateTime @default(now())
+
+  @@unique([fanId, type, refId])
+  @@index([artistId, type])
 }
 
 type ArtistTheme {
@@ -41,13 +79,13 @@ type ArtistTheme {
 }
 
 model Fan {
-  id              String    @id @default(auto()) @map("_id") @db.ObjectId
+  id            String  @id @default(auto()) @map("_id") @db.ObjectId
   /// Public license id used in links (/license/ABC12345678).
-  uuid            String    @unique
-  artistId        String?   @db.ObjectId
-  artist          Artist?   @relation(fields: [artistId], references: [id])
+  uuid          String  @unique
+  artistId      String? @db.ObjectId
+  artist        Artist? @relation(fields: [artistId], references: [id])
   /// "fan #N of artist". Legacy rows have none until migrated.
-  licenseNumber   Int?
+  licenseNumber Int?
 
   // Private: never returned by public procedures.
   email           String
@@ -58,28 +96,32 @@ model Fan {
   termsAcceptedAt DateTime?
   marketingOptIn  Boolean   @default(false)
   marketingAt     DateTime?
+  /// Separate consent: share name and email with the artist's team (claimed artists only).
+  artistOptIn     Boolean   @default(false)
+  artistOptInAt   DateTime?
   editTokenHash   String?
 
   // Public
-  username        String
-  location        String
-  profilePicture  String
-  photoPath       String?
+  username       String
+  location       String
+  profilePicture String
+  photoPath      String?
   /// Legacy PNG data URL. New licenses store `signaturePath` (SVG path data).
-  signature       String?
-  signaturePath   String?
-  anthem          Anthem?
+  signature      String?
+  signaturePath  String?
+  anthem         Anthem?
   /// Flat copies of the anthem for groupBy on artist pages.
-  anthemId        String?
-  anthemName      String?
+  anthemId       String?
+  anthemName     String?
 
-  isPublic        Boolean   @default(false)
-  hidden          Boolean   @default(false)
-  hiddenReason    String?
-  reportCount     Int       @default(0)
+  isPublic     Boolean @default(false)
+  hidden       Boolean @default(false)
+  hiddenReason String?
+  reportCount  Int     @default(0)
 
-  timestamp       DateTime?
-  updatedAt       DateTime? @updatedAt
+  timestamp DateTime?
+  updatedAt DateTime?  @updatedAt
+  events    FanEvent[]
 
   @@index([artistId, isPublic, hidden])
   @@index([email, artistId])

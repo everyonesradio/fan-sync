@@ -43,6 +43,10 @@ const Manage = () => {
     { id: id!, token: token! },
     { enabled: !!id && !!token, retry: false }
   );
+  const history = api.licenses.history.useQuery(
+    { id: id!, token: token! },
+    { enabled: !!id && !!token && !!q.data, retry: false }
+  );
   const update = api.licenses.update.useMutation({
     onSuccess: () => utils.licenses.manage.invalidate(),
   });
@@ -131,6 +135,16 @@ const Manage = () => {
                     body: "Drops, shows and new stamps.",
                     value: l.marketingOptIn,
                   },
+                  ...(l.artist?.claimed
+                    ? [
+                        {
+                          key: "artistOptIn" as const,
+                          title: `Let ${l.artist.name}'s team contact me`,
+                          body: "Shares your name and email with them. Turning it off stops new exports.",
+                          value: l.artistOptIn,
+                        },
+                      ]
+                    : []),
                 ].map((row) => (
                   <button
                     key={row.key}
@@ -167,6 +181,26 @@ const Manage = () => {
                   </button>
                 ))}
               </section>
+
+              {!!history.data?.length && (
+                <section>
+                  <p className='type-label text-ash'>
+                    Your history with {l.artist?.name}
+                  </p>
+                  <ol className='mt-3 space-y-2'>
+                    {history.data.map((e, i) => (
+                      <li key={i} className='flex items-baseline gap-3'>
+                        <span className='font-mono text-xs text-ash'>
+                          {new Date(e.at).toLocaleDateString(undefined, {
+                            dateStyle: "medium",
+                          })}
+                        </span>
+                        <span>{e.label}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              )}
 
               <section className='flex flex-wrap gap-3'>
                 <Link href={`/license/${id}`} className='btn-ghost'>

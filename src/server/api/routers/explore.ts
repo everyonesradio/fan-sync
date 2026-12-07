@@ -111,8 +111,21 @@ export const moderationRouter = createTRPCRouter({
       return { ok: true };
     }),
 
+  /**
+   * Marks a page official and sets who can sign in to its dashboard. Run after
+   * we've confirmed the artist or their team.
+   */
   claim: publicProcedure
-    .input(admin.extend({ slug: z.string(), claimed: z.boolean() }))
+    .input(
+      admin.extend({
+        slug: z.string(),
+        claimed: z.boolean(),
+        ownerEmails: z
+          .array(z.string().trim().toLowerCase().email())
+          .max(20)
+          .optional(),
+      })
+    )
     .mutation(async ({ ctx, input }) => {
       assertAdmin(input.adminSecret);
       await ctx.prisma.artist.update({
@@ -120,6 +133,8 @@ export const moderationRouter = createTRPCRouter({
         data: {
           claimed: input.claimed,
           claimedAt: input.claimed ? new Date() : null,
+          ...(input.ownerEmails ? { ownerEmails: input.ownerEmails } : {}),
+          ...(input.claimed ? {} : { ownerEmails: [] }),
         },
       });
       return { ok: true };

@@ -57,6 +57,8 @@ export const createLicenseInput = z.object({
     errorMap: () => ({ message: "Accept the terms to continue" }),
   }),
   marketingOptIn: z.boolean(),
+  /** Share name & email with the artist's team. Only honoured for claimed artists. */
+  artistOptIn: z.boolean().default(false),
   isPublic: z.boolean(),
   bot: z.object({
     honeypot: z.string().max(200).optional(),

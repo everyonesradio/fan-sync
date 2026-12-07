@@ -145,7 +145,8 @@ export const publicArtist = (a: Artist) => ({
   slug: a.slug,
   spotifyId: a.spotifyId,
   name: a.name,
-  imageUrl: a.imageUrl,
+  /** A claimed artist's own header wins over the Spotify photo. */
+  imageUrl: a.headerImageUrl ?? a.imageUrl,
   followers: a.followers,
   genres: a.genres,
   theme: a.theme ?? HOUSE_THEME,

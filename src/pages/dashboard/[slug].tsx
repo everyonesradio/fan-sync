@@ -14,6 +14,7 @@ import {
   Spinner,
   useTab,
 } from "@/components/dashboard/Shell";
+import { ShowsTab } from "@/components/dashboard/ShowsTab";
 import { TeamTab } from "@/components/dashboard/TeamTab";
 import { api } from "@/utils/trpc";
 
@@ -21,6 +22,7 @@ const TABS: DashboardTab[] = [
   { key: "overview", label: "Overview" },
   { key: "fans", label: "Fans" },
   { key: "releases", label: "Releases" },
+  { key: "shows", label: "Shows" },
   { key: "look", label: "Card look" },
   { key: "team", label: "Team" },
 ];
@@ -55,6 +57,8 @@ const ArtistDashboard = () => {
         <Spinner />
       ) : tab === "fans" ? (
         <FansTab slug={slug} />
+      ) : tab === "shows" ? (
+        <ShowsTab slug={slug} name={data.artist.name} />
       ) : tab === "releases" ? (
         <ReleasesTab slug={slug} />
       ) : tab === "look" ? (

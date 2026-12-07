@@ -123,6 +123,7 @@ describe("workspace fan", () => {
           },
         ]),
       },
+      stub: { findMany: vi.fn(async () => []), deleteMany: vi.fn() },
       fanEvent: {
         findMany: vi.fn(async () => [
           { fanId: baseFan.id, label: "Got their license" },

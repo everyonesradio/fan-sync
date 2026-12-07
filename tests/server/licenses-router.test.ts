@@ -71,6 +71,7 @@ const makePrisma = () => ({
     update: vi.fn(async () => ({ licenseCount: 8 })),
   },
   report: { findFirst: vi.fn(), create: vi.fn(), deleteMany: vi.fn() },
+  stub: { findMany: vi.fn(async () => []), deleteMany: vi.fn() },
   fanEvent: {
     findFirst: vi.fn(async () => null),
     findMany: vi.fn(async () => []),

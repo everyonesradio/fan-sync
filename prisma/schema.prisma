@@ -37,6 +37,10 @@ model Artist {
   events          FanEvent[]
   members         ArtistMember[]
   releases        Release[]
+  /// MusicBrainz artist id, picked by the artist's team. setlist.fm keys shows on it.
+  mbid            String?
+  showsSyncedAt   DateTime?
+  shows           Show[]
 }
 
 /// Who can open an artist's dashboard. Added by email (on claim, or by a
@@ -129,6 +133,7 @@ model Fan {
 
   timestamp DateTime?
   updatedAt DateTime?  @updatedAt
+  stubs     Stub[]
   events    FanEvent[]
 
   @@index([artistId, isPublic, hidden])
@@ -248,4 +253,40 @@ model ReleaseClick {
   count     Int     @default(0)
 
   @@unique([releaseId, service])
+}
+
+/// A past show, copied from setlist.fm. Fans claim the ones they went to.
+model Show {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  artistId  String   @db.ObjectId
+  artist    Artist   @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  setlistId String   @unique
+  date      DateTime
+  venue     String
+  city      String
+  country   String?
+  /// Song names in the order played. Empty when setlist.fm has no setlist yet.
+  songs     String[]
+  url       String?
+  stubCount Int      @default(0)
+  syncedAt  DateTime @default(now())
+  stubs     Stub[]
+
+  @@index([artistId, date])
+}
+
+/// "I was there": a fan's claim to a show. Self-reported until a door check-in verifies it.
+model Stub {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  showId    String   @db.ObjectId
+  show      Show     @relation(fields: [showId], references: [id], onDelete: Cascade)
+  fanId     String   @db.ObjectId
+  fan       Fan      @relation(fields: [fanId], references: [id], onDelete: Cascade)
+  artistId  String   @db.ObjectId
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@unique([showId, fanId])
+  @@index([fanId])
+  @@index([artistId])
 }

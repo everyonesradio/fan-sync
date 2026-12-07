@@ -91,7 +91,7 @@ export async function getCatalog(artist: { id: string; spotifyId: string }) {
     const items = await fetchCatalogFromSpotify(artist.spotifyId);
     await prisma.artist.update({
       where: { id: artist.id },
-      data: { catalog: items as unknown as object, catalogAt: new Date() },
+      data: { catalog: items, catalogAt: new Date() },
     });
     memory.set(artist.id, { at: Date.now(), items });
     return items;

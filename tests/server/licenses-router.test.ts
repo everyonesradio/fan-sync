@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DEMO_CATALOG } from "@/fixtures/demo";
@@ -95,7 +94,7 @@ const validInput = () => ({
     path: "licenses/abc.jpg",
   },
   signaturePath: "M10 10Q20 20 30 30Z",
-  anthem: { id: DEMO_CATALOG[1]!.id.padEnd(22, "0").slice(0, 22) },
+  anthem: { id: DEMO_CATALOG[1].id.padEnd(22, "0").slice(0, 22) },
   acceptTerms: true as const,
   marketingOptIn: false,
   isPublic: true,
@@ -163,7 +162,7 @@ describe("licenses.create", () => {
       getCatalog: ReturnType<typeof vi.fn>;
     };
     catalog.getCatalog.mockResolvedValueOnce([
-      { ...DEMO_CATALOG[1]!, id: input.anthem.id },
+      { ...DEMO_CATALOG[1], id: input.anthem.id },
     ]);
 
     const result = await caller().licenses.create(input);

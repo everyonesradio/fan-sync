@@ -10,11 +10,10 @@
  */
 import { PrismaClient } from "@prisma/client";
 
-const SGAWD = {
-  spotifyId: "4ufHiOJK9tL0y3QfNwGJ6l",
-  slug: "sgawd",
-  name: "SGaWD",
-};
+import { ensureArtist } from "@/server/services/artists";
+
+/** The artist row (name, Spotify photo, theme) comes from Spotify, like any other. */
+const SGAWD_SPOTIFY_ID = "4ufHiOJK9tL0y3QfNwGJ6l";
 const dry = process.argv.includes("--dry-run");
 
 async function main() {
@@ -22,23 +21,8 @@ async function main() {
   try {
     const artist =
       (await prisma.artist.findUnique({
-        where: { spotifyId: SGAWD.spotifyId },
-      })) ??
-      (dry
-        ? null
-        : await prisma.artist.create({
-            data: {
-              ...SGAWD,
-              imageUrl: null,
-              genres: [],
-              theme: {
-                accent: "#E0532B",
-                ink: "#24110A",
-                paper: "#F7EFEA",
-                glow: "#F2734F",
-              },
-            },
-          }));
+        where: { spotifyId: SGAWD_SPOTIFY_ID },
+      })) ?? (dry ? null : await ensureArtist(SGAWD_SPOTIFY_ID));
 
     const legacy = await prisma.fan.findMany({
       where: { OR: [{ artistId: null }, { artistId: { isSet: false } }] },

@@ -8,7 +8,17 @@ import { slugify } from "@/lib/slug";
 import prisma from "@lib/prisma";
 
 import { spotify } from "../spotify/client";
-import type { SpotifyArtist } from "../spotify/types";
+import type { SpotifyArtist, SpotifyImage } from "../spotify/types";
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Smallest Spotify image at least `min` px wide, else the largest there is. */
+export function pickImage(images: SpotifyImage[], min: number) {
+  const sorted = [...images].sort((a, b) => (a.width ?? 0) - (b.width ?? 0));
+  return (
+    sorted.find((i) => (i.width ?? 0) >= min)?.url ?? sorted.at(-1)?.url ?? null
+  );
+}
 
 export type ArtistResult = {
   spotifyId: string;
@@ -21,7 +31,8 @@ export type ArtistResult = {
 export const toArtistResult = (a: SpotifyArtist): ArtistResult => ({
   spotifyId: a.id,
   name: a.name,
-  imageUrl: a.images[1]?.url ?? a.images[0]?.url ?? null,
+  // Search thumbnails are small; the card header uses cardImage().
+  imageUrl: pickImage(a.images, 160),
   followers: a.followers?.total ?? 0,
   genres: a.genres?.slice(0, 3) ?? [],
 });
@@ -63,12 +74,50 @@ async function uniqueSlug(name: string, spotifyId: string) {
   return `${base}-${spotifyId.slice(0, 6).toLowerCase()}`;
 }
 
+/** The card header: the artist's Spotify photo, big enough for a 1080px story. */
+const cardImage = (a: SpotifyArtist) => pickImage(a.images, 600);
+
+/**
+ * Re-read name, photo and followers from Spotify at most once a day, so a new
+ * press photo reaches the card. Unclaimed artists get a fresh theme when the
+ * photo changes; claimed artists keep theirs (they'll set their own look).
+ * Never throws: a Spotify outage leaves the row as it was.
+ */
+export async function refreshArtist(artist: Artist): Promise<Artist> {
+  if (
+    artist.spotifySyncedAt &&
+    Date.now() - artist.spotifySyncedAt.getTime() < DAY
+  )
+    return artist;
+  try {
+    const a = await spotify.artist(artist.spotifyId);
+    const imageUrl = cardImage(a);
+    const photoChanged = imageUrl !== artist.imageUrl;
+    return await prisma.artist.update({
+      where: { id: artist.id },
+      data: {
+        name: a.name,
+        imageUrl,
+        followers: a.followers?.total ?? artist.followers,
+        genres: a.genres?.slice(0, 3) ?? artist.genres,
+        spotifySyncedAt: new Date(),
+        ...(photoChanged && !artist.claimed
+          ? { theme: await themeFromImage(imageUrl) }
+          : {}),
+      },
+    });
+  } catch {
+    return artist;
+  }
+}
+
 /** Find the artist row for a Spotify id, creating it (with theme) on first pick. */
 export async function ensureArtist(spotifyId: string): Promise<Artist> {
   const existing = await prisma.artist.findUnique({ where: { spotifyId } });
-  if (existing) return existing;
+  if (existing) return refreshArtist(existing);
 
-  const a = toArtistResult(await spotify.artist(spotifyId));
+  const full = await spotify.artist(spotifyId);
+  const a = { ...toArtistResult(full), imageUrl: cardImage(full) };
   const theme = await themeFromImage(a.imageUrl);
 
   try {
@@ -81,6 +130,7 @@ export async function ensureArtist(spotifyId: string): Promise<Artist> {
         followers: a.followers,
         genres: a.genres,
         theme,
+        spotifySyncedAt: new Date(),
       },
     });
   } catch {

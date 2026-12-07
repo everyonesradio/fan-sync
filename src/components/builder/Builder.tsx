@@ -24,6 +24,7 @@ import { AnimatePresence, motion } from "motion/react";
 
 // ** Custom Components, Hooks, Utils, etc.
 import {
+  FloatingLicense,
   LicenseCard,
   SignaturePad,
   type CardData,
@@ -276,27 +277,38 @@ export const Builder = ({ artist, demoCatalog }: Props) => {
           transition={{ type: "spring", stiffness: 120, damping: 16 }}
           className='mx-auto w-[min(62vw,280px)] sm:w-[340px] lg:w-[380px]'
         >
-          <LicenseCard
-            data={cardData}
-            active={building ? regionForStep(state.step) : null}
-            onRegion={building ? onRegion : undefined}
-            playing={player.playing}
-            flat={flat}
-            still={signing}
-            stamped={stamped}
-            laminated={laminated}
-            flipped={flipped}
-            url={url}
-            signatureSlot={
-              signing ? (
-                <SignaturePad
-                  key={state.signaturePath ? "has" : "empty"}
-                  value={state.signaturePath || null}
-                  onChange={(signaturePath) => set({ signaturePath })}
-                />
-              ) : undefined
-            }
-          />
+          {phase === "issued" && issued && !demo ? (
+            // Issued: the card becomes an object you can pick up and turn.
+            <FloatingLicense
+              data={cardData}
+              id={issued.id}
+              url={url}
+              flipped={flipped}
+              flat={flat}
+            />
+          ) : (
+            <LicenseCard
+              data={cardData}
+              active={building ? regionForStep(state.step) : null}
+              onRegion={building ? onRegion : undefined}
+              playing={player.playing}
+              flat={flat}
+              still={signing}
+              stamped={stamped}
+              laminated={laminated}
+              flipped={flipped}
+              url={url}
+              signatureSlot={
+                signing ? (
+                  <SignaturePad
+                    key={state.signaturePath ? "has" : "empty"}
+                    value={state.signaturePath || null}
+                    onChange={(signaturePath) => set({ signaturePath })}
+                  />
+                ) : undefined
+              }
+            />
+          )}
         </motion.div>
 
         {phase !== "issued" && (

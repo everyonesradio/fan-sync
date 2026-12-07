@@ -51,6 +51,17 @@ Regions (`photo`, `identity`, `anthem`, `signature`) are buttons while building:
 
 Public cards never show the full name. The handle takes the big line.
 
+### The artist header
+
+The band at the top of the card is the artist's **Spotify photo** (the ≥600px image), toned grayscale × accent. It refreshes from Spotify at most once a day, so a new press photo reaches new cards. Unclaimed artists get a new theme when the photo changes. Claimed artists keep theirs.
+
+Next: claimed artists choose their own header image, colors and card layout for their fan base. The theme already belongs to the artist row, and claimed artists' themes are never overwritten by a refresh, so that feature only needs an editor and a `cardDesign` field.
+
+### Two cards, one look
+
+- **Building:** a DOM card in CSS 3D. Text types onto it, you sign on it, tap a region to edit it.
+- **Issued:** the same card as a floating WebGL object with thickness, drift, drag to spin and a foil laminate. Its faces are rendered by the share-image code, so what floats, what's shared and what's emailed all match.
+
 ## Motion
 
 | Moment      | Motion                                                          | Why                         |

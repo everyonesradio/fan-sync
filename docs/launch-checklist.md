@@ -10,7 +10,7 @@ The code is ready. These steps need a human with access to Vercel, Spotify, Mong
 - [ ] `npm run db:push` against production, by hand. Builds no longer push the schema.
 - [ ] In Atlas, add a TTL index on `RateLimit.resetAt` (`expireAfterSeconds: 0`).
 - [ ] `npm run migrate:legacy -- --dry-run`, read the output, then run it for real. This attaches the existing SGaWD licenses to the new Artist model and numbers them.
-- [ ] Firebase Storage rules: deny client writes to `licenses/` (uploads go through `/api/upload` with the admin path only), allow public read.
+- [ ] **Photo storage.** `/api/upload` stores photos with the Firebase _client_ SDK and no service account, so the bucket has to allow unauthenticated writes to `licenses/`, and anyone with the public config could write or delete there. Before launch, either move uploads to `firebase-admin` with a service account and lock the bucket to read-only, or move to Vercel Blob. Only `src/server/services/storage.ts` changes either way.
 
 ## Email
 

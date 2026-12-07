@@ -4,7 +4,7 @@ import Link from "next/link";
 import React, { useEffect, useState } from "react";
 
 // ** Custom Components, Hooks, Utils, etc.
-import { fromLicense, LicenseCard } from "@/components/license";
+import { FloatingLicense, fromLicense } from "@/components/license";
 import Meta from "@/components/Meta";
 import { ReportButton } from "@/components/ReportButton";
 import { ShareSheet } from "@/components/ShareSheet";
@@ -63,9 +63,9 @@ const LicensePage = ({
       />
       <div className='mx-auto grid max-w-5xl items-center gap-10 px-5 pt-4 sm:px-8 md:grid-cols-[minmax(0,380px)_1fr] md:gap-16 md:pt-12'>
         <div className='mx-auto w-[min(78vw,360px)] md:w-full'>
-          <LicenseCard
+          <FloatingLicense
             data={fromLicense(license)}
-            laminated
+            id={license.id}
             flipped={flipped}
             flat={flat}
             url={`${base}/license/${license.id}`}

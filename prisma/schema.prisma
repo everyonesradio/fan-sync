@@ -26,6 +26,8 @@ model Artist {
   licenseCount  Int          @default(0)
   catalog       Json?
   catalogAt     DateTime?
+  /// Last time name, photo and followers were re-read from Spotify.
+  spotifySyncedAt DateTime?
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
   fans          Fan[]

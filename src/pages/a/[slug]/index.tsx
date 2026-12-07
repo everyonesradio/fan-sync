@@ -50,19 +50,25 @@ const ArtistPage = ({
         path={`/a/${artist.slug}`}
       />
       <section
-        className='relative overflow-hidden'
+        className='relative isolate overflow-hidden'
         style={cardVars(artist.theme)}
       >
         <div className='absolute inset-0 -z-10'>
+          {/* Spotify photo as a duotone in the artist's accent. Full-bleed on
+              phones; a right-hand panel on wide screens, where a 640px portrait
+              stretched edge to edge turns to mush. */}
           {artist.imageUrl && (
-            <img
-              src={artist.imageUrl}
-              alt=''
-              className='h-full w-full object-cover object-top opacity-60 grayscale'
-            />
+            <div className='absolute inset-y-0 right-0 w-full bg-card-accent md:w-[55%] lg:w-[48%]'>
+              <img
+                src={artist.imageUrl}
+                alt=''
+                className='h-full w-full object-cover object-[center_25%] opacity-90 mix-blend-multiply contrast-125 grayscale'
+              />
+              <div className='absolute inset-0 hidden bg-gradient-to-r from-void via-void/40 to-transparent md:block' />
+            </div>
           )}
-          <div className='absolute inset-0 bg-card-accent mix-blend-multiply' />
-          <div className='absolute inset-0 bg-gradient-to-t from-void via-void/60 to-transparent' />
+          <div className='absolute inset-0 bg-gradient-to-r from-void/80 via-void/30 to-transparent md:hidden' />
+          <div className='absolute inset-0 bg-gradient-to-t from-void via-void/20 to-transparent' />
         </div>
         <div className='mx-auto flex max-w-6xl flex-col gap-6 px-5 pb-10 pt-24 sm:px-8 sm:pt-40'>
           <span className='type-label w-fit rounded-full border border-bone/60 px-3 py-1'>

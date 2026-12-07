@@ -15,7 +15,8 @@ export const DEMO_ARTIST = {
   slug: "demo",
   spotifyId: "4ufHiOJK9tL0y3QfNwGJ6l",
   name: "SGaWD",
-  imageUrl: "/images/sgawd-banner.jpg",
+  // Spotify artist image, as a real artist row would store it.
+  imageUrl: "https://i.scdn.co/image/ab6761610000e5ebe0343d0b825afb379d8f1535",
   followers: 48_200,
   genres: ["alté", "afro r&b"],
   theme: {
@@ -62,8 +63,11 @@ const avatar = (hue: number) =>
 const SIG =
   "M20 60Q40 20 60 55T100 50Q120 30 130 58T170 45Q190 40 200 60T250 40L252 43Q232 62 210 64T170 52Q150 66 130 62T100 56Q80 68 60 60T24 63Z";
 
+/** The sample license's id. Its card faces render in production (home hero). */
+export const DEMO_SAMPLE_ID = "DEM00001204";
+
 export const demoCard = (overrides: Partial<CardData> = {}): CardData => ({
-  id: "DEM00001204",
+  id: DEMO_SAMPLE_ID,
   number: 1204,
   artist: {
     name: DEMO_ARTIST.name,

@@ -27,7 +27,7 @@ No database or Spotify keys? Open `/a/demo/new` (the builder on fixture data) an
 - **App router route handlers** (`src/app/api`): `upload` (photo → sharp → Firebase) and `og/license/[id]` (share images via `next/og`).
 - **tRPC** (`src/server/api/routers`): `artists`, `licenses`, `explore`, `moderation`, `waitlist`. Every procedure is rate limited per hashed IP.
 - **Spotify** (`src/server/spotify`): a small fetch client, no SDK. The catalog is cached on the `Artist` row for a day.
-- **The card** (`src/components/license`): one DOM card in CSS 3D. See `docs/adr/0001-css-3d-card.md`.
+- **The card** (`src/components/license`): a DOM card in CSS 3D while building, a floating three.js card once issued. See `docs/adr/0001-css-3d-card.md`.
 
 ## Privacy model
 
@@ -38,5 +38,4 @@ Public procedures return `publicLicense()` only: handle, photo, city, anthem, si
 - `docs/launch-checklist.md`: what a human has to do before real fans arrive
 - `docs/design-system.md`: tokens, the card, motion, voice
 - `docs/previews.md`: song previews after Spotify's deprecation
-- `docs/roadmap.md`: what's built, what's next
 - `docs/adr/`: decisions with trade-offs

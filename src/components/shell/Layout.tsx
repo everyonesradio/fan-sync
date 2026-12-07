@@ -72,7 +72,8 @@ export const Page = ({
 }) => (
   <div className='flex min-h-dvh flex-col'>
     <SiteHeader />
-    <main className='flex-1'>{children}</main>
+    {/* clip, not hidden: the 3D card's canvas overhangs without breaking sticky. */}
+    <main className='flex-1 overflow-x-clip'>{children}</main>
     {!bare && <SiteFooter />}
   </div>
 );

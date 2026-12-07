@@ -1,8 +1,9 @@
 // ** Custom Components, Hooks, Utils, etc.
 import { fromLicense } from "@/components/license/fromLicense";
-import { demoCard } from "@/fixtures/demo";
+import { DEMO_SAMPLE_ID, demoCard } from "@/fixtures/demo";
 import { demoAllowed } from "@/server/loaders";
 import {
+  FACE_FORMATS,
   FORMATS,
   renderLicenseImage,
   type Format,
@@ -19,7 +20,7 @@ const absolute = <T extends string | null | undefined>(
   origin: string
 ): T => (url?.startsWith("/") ? `${origin}${url}` : url) as T;
 
-/** /api/og/license/ABC12345678?format=story|square|og[&download=1] */
+/** /api/og/license/ABC12345678?format=story|square|og|front|back[&download=1] */
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -33,7 +34,10 @@ export async function GET(
   const base = process.env.NEXT_PUBLIC_BASE_URL ?? origin;
   let data;
 
-  if (id === "DEM00001204" && demoAllowed()) {
+  // The sample card's faces texture the 3D card on the home page, so they work in
+  // production too. Sample share images stay dev-only.
+  const isFace = (FACE_FORMATS as readonly string[]).includes(format);
+  if (id === DEMO_SAMPLE_ID && (isFace || demoAllowed())) {
     data = demoCard();
   } else {
     if (!/^[A-Z]{3}\d{8}$/.test(id))

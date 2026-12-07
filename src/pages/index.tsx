@@ -7,10 +7,15 @@ import { motion } from "motion/react";
 
 // ** Custom Components, Hooks, Utils, etc.
 import { ArtistSearch } from "@/components/ArtistSearch";
-import { LicenseCard } from "@/components/license";
+import { FloatingLicense, LicenseCard } from "@/components/license";
 import Meta from "@/components/Meta";
 import { Page } from "@/components/shell/Layout";
-import { DEMO_THEMES, demoAvatar, demoCard } from "@/fixtures/demo";
+import {
+  DEMO_SAMPLE_ID,
+  DEMO_THEMES,
+  demoAvatar,
+  demoCard,
+} from "@/fixtures/demo";
 
 const fan = [
   {
@@ -104,23 +109,28 @@ const Home = () => (
               delay: 0.15 + i * 0.08,
             }}
           >
-            <LicenseCard
-              data={demoCard({
-                number: c.n,
-                name: c.name,
-                username: c.user,
-                city: c.city,
-                photoUrl: demoAvatar(c.hue),
-                artist: {
-                  name: c.artist,
-                  imageUrl: null,
-                  claimed: i === 2,
-                  theme: c.theme,
-                },
-              })}
-              laminated={i === 1}
-              flat={i !== 1}
-            />
+            {i === 1 ? (
+              // The sample card, floating: its faces come from the share-image
+              // renderer, so it matches what fans actually post.
+              <FloatingLicense data={demoCard()} id={DEMO_SAMPLE_ID} />
+            ) : (
+              <LicenseCard
+                data={demoCard({
+                  number: c.n,
+                  name: c.name,
+                  username: c.user,
+                  city: c.city,
+                  photoUrl: demoAvatar(c.hue),
+                  artist: {
+                    name: c.artist,
+                    imageUrl: null,
+                    claimed: i === 2,
+                    theme: c.theme,
+                  },
+                })}
+                flat
+              />
+            )}
           </motion.div>
         ))}
       </div>

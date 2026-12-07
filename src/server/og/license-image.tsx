@@ -21,7 +21,13 @@ export const FORMATS = {
   story: { width: 1080, height: 1920 },
   square: { width: 1080, height: 1080 },
   og: { width: 1200, height: 630 },
+  /** Bare card faces with transparent corners: textures for the 3D card. */
+  front: { width: 800, height: 1280 },
+  back: { width: 800, height: 1280 },
 } as const;
+
+export const SHARE_FORMATS = ["story", "square", "og"] as const;
+export const FACE_FORMATS = ["front", "back"] as const;
 
 export type Format = keyof typeof FORMATS;
 
@@ -75,7 +81,17 @@ const issued = (iso?: string | null) =>
     .toUpperCase();
 
 /** The card front at a given width (height = 1.6 × width). Satori: flexbox only. */
-function Card({ data, w, url }: { data: CardData; w: number; url: string }) {
+function Card({
+  data,
+  w,
+  url,
+  shadow = true,
+}: {
+  data: CardData;
+  w: number;
+  url: string;
+  shadow?: boolean;
+}) {
   const t = data.artist.theme;
   const u = w / 100; // 1 "cqw"
   const h = w * 1.6;
@@ -108,7 +124,9 @@ function Card({ data, w, url }: { data: CardData; w: number; url: string }) {
         overflow: "hidden",
         background: t.paper,
         color: t.ink,
-        boxShadow: `0 ${6 * u}px ${14 * u}px rgba(0,0,0,0.45)`,
+        boxShadow: shadow
+          ? `0 ${6 * u}px ${14 * u}px rgba(0,0,0,0.45)`
+          : "none",
       }}
     >
       <img
@@ -400,6 +418,182 @@ function Card({ data, w, url }: { data: CardData; w: number; url: string }) {
   );
 }
 
+/** The card back: serial, QR and the certifies line. Mirrors CardBack in CardFaces. */
+function CardBackImage({
+  data,
+  w,
+  url,
+}: {
+  data: CardData;
+  w: number;
+  url: string;
+}) {
+  const t = data.artist.theme;
+  const u = w / 100;
+  const h = w * 1.6;
+  const pattern = svgDataUri(
+    guillocheSvg({
+      seed: seedFrom(`${data.number ?? 0}-back`),
+      width: 320,
+      height: 512,
+      color: t.accent,
+      opacity: 0.6,
+    })
+  );
+  const qr = qrPath(url);
+  const longest = Math.max(
+    (data.username ?? "").length + 1,
+    data.artist.name.length + 1
+  );
+  const label = {
+    fontFamily: "Plex",
+    fontSize: 2.4 * u,
+    letterSpacing: 0.3 * u,
+    textTransform: "uppercase" as const,
+    opacity: 0.6,
+  };
+  return (
+    <div
+      style={{
+        width: w,
+        height: h,
+        display: "flex",
+        position: "relative",
+        borderRadius: 5.6 * u,
+        overflow: "hidden",
+        background: t.paper,
+        color: t.ink,
+        fontFamily: "Archivo",
+      }}
+    >
+      <img
+        src={pattern}
+        width={w}
+        height={h}
+        style={{ position: "absolute", top: 0, left: 0 }}
+        alt=''
+      />
+      <div
+        style={{
+          position: "absolute",
+          top: 8 * u,
+          left: 0,
+          width: w,
+          height: 13 * u,
+          background: t.ink,
+        }}
+      />
+      <div
+        style={{
+          position: "relative",
+          display: "flex",
+          flexDirection: "column",
+          width: w,
+          height: h,
+          padding: 5 * u,
+          paddingTop: 26 * u,
+        }}
+      >
+        <div style={label}>LICENSE NO.</div>
+        <div
+          style={{
+            fontSize: 16 * u,
+            fontWeight: 900,
+            lineHeight: 1,
+            letterSpacing: -0.4 * u,
+          }}
+        >
+          {formatSerial(data.number)}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "flex-end",
+            gap: 4 * u,
+            marginTop: 4 * u,
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              background: "#fff",
+              padding: 2.5 * u,
+              borderRadius: 2 * u,
+            }}
+          >
+            <svg
+              width={34 * u}
+              height={34 * u}
+              viewBox={`0 0 ${qr.size} ${qr.size}`}
+            >
+              <path d={qr.d} fill='#0B0B08' />
+            </svg>
+          </div>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              // Explicit lines: satori's wrapping is unreliable beside the QR.
+              // Long handles or names step the size down to stay on the card.
+              width: 46 * u,
+              fontSize: (longest > 20 ? 2.8 : 3.4) * u,
+              fontWeight: 500,
+              lineHeight: 1.35,
+              paddingBottom: u,
+            }}
+          >
+            <div>This card certifies that</div>
+            <div
+              style={{ fontWeight: 700 }}
+            >{`@${data.username ?? "you"}`}</div>
+            <div>{`is fan ${formatLicenseNumber(data.number)} of`}</div>
+            <div style={{ fontWeight: 700 }}>{`${data.artist.name}.`}</div>
+          </div>
+        </div>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            marginTop: "auto",
+            gap: 2 * u,
+          }}
+        >
+          <div
+            style={{
+              fontFamily: "Plex",
+              fontSize: 2.2 * u,
+              lineHeight: 1.6,
+              opacity: 0.7,
+            }}
+          >
+            {data.artist.claimed
+              ? `Official FanSync license, claimed by ${data.artist.name}.`
+              : `Fan-made collectible. Not affiliated with or endorsed by ${data.artist.name}. No cash value.`}
+          </div>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <div
+              style={{
+                fontSize: 6 * u,
+                fontWeight: 900,
+                textTransform: "uppercase",
+              }}
+            >
+              FanSync
+            </div>
+            <div style={{ ...label, fontSize: 2 * u }}>BY EVERYONE</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export async function renderLicenseImage(
   data: CardData,
   format: Format,
@@ -420,7 +614,11 @@ export async function renderLicenseImage(
 
   let body: React.ReactElement;
 
-  if (format === "og") {
+  if (format === "front") {
+    body = <Card data={data} w={width} url={url} shadow={false} />;
+  } else if (format === "back") {
+    body = <CardBackImage data={data} w={width} url={url} />;
+  } else if (format === "og") {
     body = (
       <div style={{ ...backdrop, alignItems: "center", padding: 60, gap: 60 }}>
         <div style={{ display: "flex", transform: "rotate(-4deg)" }}>

@@ -1,11 +1,5 @@
 // ** Third-Party Imports
-import {
-  createHash,
-  createHmac,
-  randomBytes,
-  randomInt,
-  timingSafeEqual,
-} from "crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
 
 // ** Custom Components, Hooks, Utils, etc.
 import { env } from "@/env";
@@ -56,9 +50,16 @@ export const hashIp = (ip: string) =>
 /** Short public license id: 3 letters + 8 digits, like the original format. */
 export function newLicenseId() {
   const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
-  // randomInt rejects out-of-range draws, so every character is equally likely.
+  const nextIndex = (bound: number) => {
+    const limit = Math.floor(256 / bound) * bound;
+    while (true) {
+      const byte = randomBytes(1)[0];
+      if (byte < limit) return byte % bound;
+    }
+  };
+
   let id = "";
-  for (let i = 0; i < 3; i++) id += letters[randomInt(letters.length)];
-  for (let i = 0; i < 8; i++) id += String(randomInt(10));
+  for (let i = 0; i < 3; i++) id += letters[nextIndex(letters.length)];
+  for (let i = 0; i < 8; i++) id += String(nextIndex(10));
   return id;
 }

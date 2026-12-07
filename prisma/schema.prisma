@@ -36,6 +36,7 @@ model Artist {
   fans            Fan[]
   events          FanEvent[]
   members         ArtistMember[]
+  releases        Release[]
 }
 
 /// Who can open an artist's dashboard. Added by email (on claim, or by a
@@ -187,4 +188,64 @@ type Image {
   url    String
   height Int
   width  Int
+}
+
+/// A release page on the artist's FanSync: "notify me" before, listen links after.
+model Release {
+  id        String          @id @default(auto()) @map("_id") @db.ObjectId
+  artistId  String          @db.ObjectId
+  artist    Artist          @relation(fields: [artistId], references: [id])
+  slug      String
+  title     String
+  /// single | ep | album
+  kind      String          @default("single")
+  coverUrl  String?
+  coverPath String?
+  /// Midnight at the start of release day, in `timezone`.
+  releaseAt DateTime
+  timezone  String          @default("UTC")
+  upc       String?
+  spotifyId String?
+  links     ReleaseLink[]
+  /// Set when the release-day email has gone out, so it only goes once.
+  emailedAt DateTime?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  signups   ReleaseSignup[]
+  clicks    ReleaseClick[]
+
+  @@unique([artistId, slug])
+  @@index([releaseAt, emailedAt])
+}
+
+type ReleaseLink {
+  /// spotify | apple | deezer | tidal | bandcamp | youtube
+  service String
+  url     String
+}
+
+/// "Tell me when it's out." One per email per release.
+model ReleaseSignup {
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  releaseId  String    @db.ObjectId
+  release    Release   @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  email      String
+  /// Set when the email matches a license for this artist.
+  fanId      String?   @db.ObjectId
+  createdAt  DateTime  @default(now())
+  notifiedAt DateTime?
+
+  @@unique([releaseId, email])
+  @@index([releaseId, notifiedAt])
+}
+
+/// Listen-link clicks per service, counted by the redirect.
+model ReleaseClick {
+  id        String  @id @default(auto()) @map("_id") @db.ObjectId
+  releaseId String  @db.ObjectId
+  release   Release @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  service   String
+  count     Int     @default(0)
+
+  @@unique([releaseId, service])
 }

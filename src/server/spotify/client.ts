@@ -116,4 +116,17 @@ export const spotify = {
     get<SpotifyAlbumFull>(`/albums/${encodeURIComponent(id)}`),
 
   track: (id: string) => get<SpotifyTrack>(`/tracks/${encodeURIComponent(id)}`),
+
+  /** Spotify's `upc:` search filter. Null when Spotify doesn't have it yet. */
+  albumByUpc: async (upc: string) => {
+    const params = new URLSearchParams({
+      q: `upc:${upc}`,
+      type: "album",
+      limit: "1",
+    });
+    const json = await get<{ albums: SpotifyPage<SpotifyAlbumSimple> }>(
+      `/search?${params.toString()}`
+    );
+    return json.albums.items[0] ?? null;
+  },
 };

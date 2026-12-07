@@ -7,6 +7,7 @@ import React, { useEffect } from "react";
 import { BrandingTab } from "@/components/dashboard/BrandingTab";
 import { FansTab } from "@/components/dashboard/FansTab";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
+import { ReleasesTab } from "@/components/dashboard/ReleasesTab";
 import {
   DashboardShell,
   type DashboardTab,
@@ -19,6 +20,7 @@ import { api } from "@/utils/trpc";
 const TABS: DashboardTab[] = [
   { key: "overview", label: "Overview" },
   { key: "fans", label: "Fans" },
+  { key: "releases", label: "Releases" },
   { key: "look", label: "Card look" },
   { key: "team", label: "Team" },
 ];
@@ -53,6 +55,8 @@ const ArtistDashboard = () => {
         <Spinner />
       ) : tab === "fans" ? (
         <FansTab slug={slug} />
+      ) : tab === "releases" ? (
+        <ReleasesTab slug={slug} />
       ) : tab === "look" ? (
         <BrandingTab data={data} />
       ) : tab === "team" ? (

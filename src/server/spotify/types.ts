@@ -47,6 +47,7 @@ export type SpotifyTrackSimple = {
 
 export type SpotifyAlbumFull = SpotifyAlbumSimple & {
   tracks: SpotifyPage<SpotifyTrackSimple>;
+  external_ids?: { upc?: string; ean?: string };
 };
 
 export type SpotifyTrack = SpotifyTrackSimple & {

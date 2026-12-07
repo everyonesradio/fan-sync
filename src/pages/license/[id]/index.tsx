@@ -6,6 +6,7 @@ import React, { useEffect, useState } from "react";
 // ** Custom Components, Hooks, Utils, etc.
 import { FloatingLicense, fromLicense } from "@/components/license";
 import Meta from "@/components/Meta";
+import { ReleaseStrip } from "@/components/ReleaseStrip";
 import { ReportButton } from "@/components/ReportButton";
 import { ShareSheet } from "@/components/ShareSheet";
 import { Page } from "@/components/shell/Layout";
@@ -128,6 +129,12 @@ const LicensePage = ({
               </Link>
             )}
           </div>
+          <ReleaseStrip
+            artistSlug={artist.slug}
+            title={`New from ${artist.name}`}
+            className='mt-12'
+          />
+
           <div className='mt-10 flex items-center gap-4'>
             <ReportButton id={license.id} />
             {!artist.claimed && (

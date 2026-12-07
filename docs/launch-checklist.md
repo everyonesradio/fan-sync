@@ -20,6 +20,12 @@ When we've confirmed an artist or their team, call `moderation.claim` with `{ ad
 
 Sign-in is a mock until Clerk lands (see `docs/adr/0004-artist-dashboard-members.md`). It's off in production. Only set `MOCK_LOGIN=true` there for a demo, and unset it after.
 
+## Releases
+
+- [ ] `npm run db:push` adds `Release`, `ReleaseSignup` and `ReleaseClick`.
+- [ ] Release-day emails run on **Vercel Schedules** (beta): `release-day-emails`, hourly at :05, calling the private function `api/schedules/release-day`. Static schedules start active in production. Check the project's **Schedules** tab after the first production deploy, and use **Run Schedule** to test it.
+- [ ] Artists add releases under Dashboard → Releases. "Fill from a link" takes a Spotify album link or a UPC and finds the same UPC on Apple Music and Deezer. Unreleased music often isn't listed anywhere yet, so they may type it in by hand.
+
 ## Email
 
 - [ ] Authenticate the sending domain in SendGrid: SPF, DKIM, DMARC.

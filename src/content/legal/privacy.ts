@@ -53,6 +53,8 @@ const privacy: LegalDoc = {
         "Show it on the explore page, only if you opt in.",
         "Prevent abuse, spam and fake signups.",
         "Send occasional emails from FanSync and Everyone about the artist and FanSync, only if you opt in.",
+        "If you ask to hear when a release is out, store your email for that release and send you one email on release day. If you have a license with that artist, the sign-up shows in your history. Each release email has its own unsubscribe link.",
+        "Count clicks on release listen links per streaming service. We don't record who clicked.",
       ],
     },
     {
@@ -96,6 +98,7 @@ const privacy: LegalDoc = {
         "We keep your license until you delete it. When you delete it, we remove your photo and signature from storage.",
         "Uploads from signups that were never completed are cleaned up within 7 days.",
         "For rate limiting, we store a hashed version of your IP address briefly. Those keys expire within an hour.",
+        "Release sign-ups are kept with the release and deleted when the artist deletes it, or when you unsubscribe from that release.",
         "SendGrid keeps email logs according to its own retention policy.",
       ],
     },

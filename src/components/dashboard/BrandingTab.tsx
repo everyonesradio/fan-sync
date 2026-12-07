@@ -12,7 +12,7 @@ import { api, type RouterOutputs } from "@/utils/trpc";
 
 type Overview = RouterOutputs["dashboard"]["overview"];
 
-async function uploadImage(file: File) {
+export async function uploadImage(file: File) {
   const body = new FormData();
   body.append("file", file);
   const res = await fetch("/api/upload", { method: "POST", body });

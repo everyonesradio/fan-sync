@@ -9,6 +9,7 @@ import React from "react";
 import { cardVars } from "@/components/license";
 import { LicenseGrid } from "@/components/LicenseGrid";
 import Meta from "@/components/Meta";
+import { ReleaseStrip } from "@/components/ReleaseStrip";
 import { Page } from "@/components/shell/Layout";
 import { formatFollowers } from "@/lib/slug";
 import { loadArtist } from "@/server/loaders";
@@ -147,6 +148,14 @@ const ArtistPage = ({
           )}
         </div>
       </section>
+
+      {!demo && (
+        <ReleaseStrip
+          artistSlug={artist.slug}
+          title='Releases'
+          className='mx-auto mt-12 max-w-6xl px-5 sm:px-8'
+        />
+      )}
 
       <section className='mx-auto mt-12 max-w-6xl px-5 sm:px-8'>
         <h2 className='type-display mb-6 text-4xl'>Fans on explore</h2>

@@ -1,38 +1,43 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# FanSync
 
-## Getting Started
+Pick any artist, build a fan license on one screen, share it everywhere. By [Everyone](https://everyonesradio.com).
 
-First, run the development server:
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
+cp .env.example .env.local   # fill in values; see the comments
+npm install
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Photo uploads need `BLOB_READ_WRITE_TOKEN` locally (`vercel env pull .env.local`); on Vercel the Blob store connection provides it.
 
-You can start editing the page by modifying `pages/index.tsx`. The page auto-updates as you edit the file.
+No database or Spotify keys? Open `/a/demo/new` (the builder on fixture data) and `/styleguide` (the design system). Both work offline in development.
 
-[API routes](https://nextjs.org/docs/api-routes/introduction) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.ts`.
+| Command                                    | What                                                                 |
+| ------------------------------------------ | -------------------------------------------------------------------- |
+| `npm run dev`                              | Dev server                                                           |
+| `npm run build`                            | Production build. Runs `prisma generate`, never touches the database |
+| `npm run db:push`                          | Apply `prisma/schema.prisma` to the database. **Manual, on purpose** |
+| `npm run lint` / `type-check` / `test:run` | Checks                                                               |
+| `npm run check:previews`                   | Does our Spotify app still get 30s previews?                         |
+| `npm run migrate:legacy`                   | One-off: number and attach the pre-rebuild SGaWD licenses            |
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/api-routes/introduction) instead of React pages.
+## How it fits together
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+- **Pages router** (`src/pages`): `/` search, `/a/[slug]` artist page, `/a/[slug]/new` builder, `/license/[id]`, `/license/[id]/manage`, `/explore`, `/artists`, `/privacy`, `/terms`, `/lost`, `/unsubscribe`, `/styleguide`.
+- **App router route handlers** (`src/app/api`): `upload` (photo → sharp → Vercel Blob) and `og/license/[id]` (share images via `next/og`).
+- **tRPC** (`src/server/api/routers`): `artists`, `licenses`, `explore`, `moderation`, `waitlist`. Every procedure is rate limited per hashed IP.
+- **Spotify** (`src/server/spotify`): a small fetch client, no SDK. The catalog is cached on the `Artist` row for a day.
+- **The card** (`src/components/license`): a DOM card in CSS 3D while building, a floating three.js card once issued. See `docs/adr/0001-css-3d-card.md`.
 
-## Learn More
+## Privacy model
 
-To learn more about Next.js, take a look at the following resources:
+Public procedures return `publicLicense()` only: handle, photo, city, anthem, signature, number. Email, name and consent records never leave the server except to the owner, who proves it with an edit token. We store only a hash of that token. The token reaches the fan in the welcome email, in the URL fragment, so it never hits server logs. Date of birth is checked and dropped.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Docs
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+- `docs/launch-checklist.md`: what a human has to do before real fans arrive
+- `docs/design-system.md`: tokens, the card, motion, voice
+- `docs/previews.md`: song previews after Spotify's deprecation
+- `docs/adr/`: decisions with trade-offs

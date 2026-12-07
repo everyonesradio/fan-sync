@@ -1,7 +1,9 @@
 // ** Custom Components, Hooks, Utils, etc.
 import { createCallerFactory, createTRPCRouter } from "@/server/api/trpc";
 
-import { fansRouter } from "./routers/fans";
+import { artistsRouter } from "./routers/artists";
+import { exploreRouter, moderationRouter } from "./routers/explore";
+import { licensesRouter } from "./routers/licenses";
 import { waitlistRouter } from "./routers/waitlist";
 
 /**
@@ -10,7 +12,10 @@ import { waitlistRouter } from "./routers/waitlist";
  * All routers added in /api/routers should be manually added here.
  */
 export const appRouter = createTRPCRouter({
-  fans: fansRouter,
+  artists: artistsRouter,
+  licenses: licensesRouter,
+  explore: exploreRouter,
+  moderation: moderationRouter,
   waitlist: waitlistRouter,
 });
 

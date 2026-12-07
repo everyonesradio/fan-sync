@@ -1,174 +1,191 @@
 // ** React/Next.js Imports
-import Image from "next/image";
-import { useRouter } from "next/router";
-import React, { useState, useEffect } from "react";
+import Link from "next/link";
+import React from "react";
 
 // ** Third-Party Imports
-import { ToastContainer, toast } from "react-toastify";
+import { motion } from "motion/react";
 
 // ** Custom Components, Hooks, Utils, etc.
-import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
-import { api } from "@/utils/trpc";
+import { ArtistSearch } from "@/components/ArtistSearch";
+import { FloatingLicense, LicenseCard } from "@/components/license";
+import Meta from "@/components/Meta";
+import { Page } from "@/components/shell/Layout";
+import {
+  DEMO_SAMPLE_ID,
+  DEMO_THEMES,
+  demoAvatar,
+  demoCard,
+} from "@/fixtures/demo";
 
-/**
- * The `Home` component serves as the landing page for the FanSync application.
- * It provides an interface for users to learn about the platform and join the waitlist.
- *
- * Features:
- * - Displays the FanSync branding and a brief description of the platform.
- * - Includes an email input form for users to join the waitlist.
- * - Validates the email input and provides feedback using `react-toastify`.
- * - Utilizes custom components like `InteractiveHoverButton` for enhanced UI interactions.
- * - Handles form submission to add users to the waitlist via a tRPC mutation.
- *
- * @returns A React component representing the home page of the application.
- */
+const fan = [
+  {
+    theme: DEMO_THEMES[2].theme,
+    artist: "Tems",
+    name: "Kemi A.",
+    user: "kemi.wav",
+    city: "London",
+    n: 88,
+    hue: 200,
+    rotate: -9,
+    x: "-38%",
+  },
+  {
+    theme: DEMO_THEMES[1].theme,
+    artist: "SGaWD",
+    name: "Ada Okafor",
+    user: "adaokafor",
+    city: "Lagos",
+    n: 1204,
+    hue: 20,
+    rotate: 0,
+    x: "0%",
+  },
+  {
+    theme: DEMO_THEMES[3].theme,
+    artist: "Kaytranada",
+    name: "Jules M.",
+    user: "julesm",
+    city: "Montréal",
+    n: 4410,
+    hue: 290,
+    rotate: 9,
+    x: "38%",
+  },
+];
 
-const Home = () => {
-  const router = useRouter();
-  const [email, setEmail] = useState<string>();
-  const [errorMessage, setErrorMessage] = useState<string>();
-
-  const { mutateAsync: waitlistEntry } = api.waitlist.add.useMutation();
-
-  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setEmail(e.target.value);
-  };
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    // Validation checks
-    const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
-
-    if (!email || !emailRegex.test(email)) {
-      setErrorMessage("Please enter a valid email address!");
-      return;
-    }
-
-    if (email) {
-      try {
-        const res = await waitlistEntry({
-          email: email,
-        });
-
-        setEmail("");
-        setErrorMessage("");
-
-        toast.success(res.message, {
-          position: "bottom-right",
-          autoClose: 2000,
-          hideProgressBar: true,
-          closeOnClick: true,
-          pauseOnHover: true,
-          draggable: false,
-          progress: undefined,
-          theme: "colored",
-        });
-      } catch (error) {
-        console.error("Server error:", error);
-      }
-    }
-  };
-
-  useEffect(() => {
-    // Error handling with react-toastify
-    if (errorMessage) {
-      toast.error(errorMessage, {
-        position: "bottom-right",
-        autoClose: 2000,
-        hideProgressBar: true,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-        theme: "colored",
-      });
-    }
-
-    // Reset error message
-    setErrorMessage("");
-  }, [errorMessage]);
-
-  return (
-    <main className='min-h-screen bg-black p-4 sm:p-8 md:px-16'>
-      <div className='flex items-center justify-between mb-6 sm:mb-10'>
-        <div className='flex items-center space-x-2 sm:space-x-4'>
-          <div className='w-6 h-6 sm:w-10 sm:h-10 rounded-full bg-white'></div>
-          <div className='w-32 sm:w-96 h-6 sm:h-10 bg-white rounded-full'></div>
-          <div className='hidden sm:block w-48 h-10 bg-black border-4 border-white rounded-full'></div>
-        </div>
-        <InteractiveHoverButton
-          onClick={() => router.push("/sgawd")}
-          className='flex items-center justify-center h-8 sm:h-10 bg-[#DAE100] text-sm sm:text-xl font-bold text-black transition-all hover:bg-black hover:border-2 hover:border-[#DAE100] hover:text-white'
-        >
-          DEMO
-        </InteractiveHoverButton>
-      </div>
-      <div className='flex flex-col md:flex-row'>
-        <div className='flex flex-col w-full md:w-1/2 mb-8 md:mb-0'>
-          <h1 className='text-white text-7xl sm:text-7xl md:text-9xl font-bold mb-4 sm:mb-8'>
-            FanSync
-          </h1>
-          <div className='text-white text-xl sm:text-2xl md:text-3xl font-medium mt-4 sm:mt-6'>
-            <p>A platform where you can take full</p>
-            <p>control of your fanbase</p>
-          </div>
-          <form
-            onSubmit={handleSubmit}
-            method='POST'
-            className='mt-12 sm:mt-24 md:mt-32 max-w-sm'
+const Home = () => (
+  <Page>
+    <Meta />
+    <section className='relative mx-auto grid max-w-6xl items-center gap-12 px-5 pt-6 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:pt-14'>
+      <div className='relative z-10'>
+        <p className='type-label text-volt'>Fan licenses for any artist</p>
+        <h1 className='type-display mt-4 text-[17vw] sm:text-8xl lg:text-[8.5rem]'>
+          Prove
+          <br />
+          you were
+          <br />
+          <span className='text-volt'>there first.</span>
+        </h1>
+        <p className='mt-6 max-w-md text-lg text-bone/80'>
+          Pick an artist. Add your photo, your anthem and your signature. Get a
+          numbered license you can post, print and keep.
+        </p>
+        <ArtistSearch
+          className='mt-8 max-w-xl'
+          placeholder='Who are you a fan of?'
+        />
+        <p className='mt-3 text-sm text-ash'>
+          Or{" "}
+          <Link
+            href='/explore'
+            className='text-bone underline decoration-graphite underline-offset-4 hover:decoration-volt'
           >
-            <div className='flex flex-col gap-2 sm:flex-row'>
-              <label className='sr-only' htmlFor='email-address'>
-                Email address
-              </label>
-              <input
-                className='text-accent-500 block h-10 w-full appearance-none px-4 py-2 placeholder-zinc-400 duration-200 focus:outline-none focus:ring-zinc-300 sm:text-sm'
-                id='email-address'
-                name='email'
-                placeholder='name@example.com'
-                value={email}
-                onChange={handleEmailChange}
-              />
-              <InteractiveHoverButton
-                className='flex h-10 shrink-0 items-center bg-black justify-center gap-2 border-2 border-[#DAE100] px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-[#DAE100] hover:text-black'
-                type='submit'
-              >
-                Join the waitlist
-              </InteractiveHoverButton>
-            </div>
-          </form>
-        </div>
-        <div className='w-full md:w-1/2 flex items-center justify-center'>
-          <Image
-            src='/images/home-page/image.png'
-            alt='FanSync Home Image'
-            width={650}
-            height={650}
-            priority={true}
-            style={{
-              objectFit: "contain",
-              maxWidth: "100%",
-              height: "auto",
-            }}
-          />
-        </div>
+            see what other fans made
+          </Link>
+          .
+        </p>
       </div>
-      <ToastContainer
-        position='bottom-right'
-        autoClose={1800}
-        hideProgressBar
-        newestOnTop={false}
-        closeOnClick
-        rtl={false}
-        pauseOnFocusLoss
-        draggable={false}
-        pauseOnHover
-        theme='colored'
-      />
-    </main>
-  );
-};
+
+      <div
+        className='relative mx-auto h-[420px] w-full max-w-[520px] sm:h-[520px]'
+        aria-hidden
+      >
+        {fan.map((c, i) => (
+          <motion.div
+            key={c.artist}
+            className='absolute left-1/2 top-1/2 w-[46%] max-w-[240px]'
+            style={{ zIndex: i === 1 ? 3 : 1 }}
+            initial={{ opacity: 0, x: "-50%", y: "-40%", rotate: 0 }}
+            animate={{
+              opacity: 1,
+              x: `calc(-50% + ${c.x})`,
+              y: i === 1 ? "-54%" : "-46%",
+              rotate: c.rotate,
+            }}
+            transition={{
+              type: "spring",
+              stiffness: 90,
+              damping: 14,
+              delay: 0.15 + i * 0.08,
+            }}
+          >
+            {i === 1 ? (
+              // The sample card, floating: its faces come from the share-image
+              // renderer, so it matches what fans actually post.
+              <FloatingLicense data={demoCard()} id={DEMO_SAMPLE_ID} />
+            ) : (
+              <LicenseCard
+                data={demoCard({
+                  number: c.n,
+                  name: c.name,
+                  username: c.user,
+                  city: c.city,
+                  photoUrl: demoAvatar(c.hue),
+                  artist: {
+                    name: c.artist,
+                    imageUrl: null,
+                    claimed: i === 2,
+                    theme: c.theme,
+                  },
+                })}
+                flat
+              />
+            )}
+          </motion.div>
+        ))}
+      </div>
+    </section>
+
+    <section className='mx-auto mt-24 max-w-6xl px-5 sm:px-8'>
+      <ol className='grid gap-px overflow-hidden rounded-2xl border border-graphite bg-graphite sm:grid-cols-3'>
+        {[
+          [
+            "01",
+            "Pick anyone",
+            "Search any artist on Spotify. Their colors and photo become your card.",
+          ],
+          [
+            "02",
+            "Build it live",
+            "Photo, name, anthem, signature. The card fills in as you go.",
+          ],
+          [
+            "03",
+            "Get it stamped",
+            "Your number is yours for good. Fan #12 beats fan #12,000.",
+          ],
+        ].map(([n, title, body]) => (
+          <li key={n} className='bg-void p-6'>
+            <p className='type-label text-volt'>{n}</p>
+            <p className='type-display mt-3 text-3xl'>{title}</p>
+            <p className='mt-2 text-ash'>{body}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section className='mx-auto mt-16 max-w-6xl px-5 sm:px-8'>
+      <div className='flex flex-col gap-6 rounded-2xl bg-volt p-8 text-void sm:flex-row sm:items-end sm:justify-between sm:p-10'>
+        <div>
+          <p className='type-label'>For artists & teams</p>
+          <p className='type-display mt-2 text-4xl sm:text-6xl'>
+            Your fans are already here.
+          </p>
+          <p className='mt-3 max-w-lg font-medium'>
+            Claim your page to make licenses official, see who your fans are and
+            where they live, and run a custom FanSync activation for a release
+            or tour.
+          </p>
+        </div>
+        <Link
+          href='/artists'
+          className='btn h-12 shrink-0 bg-void px-6 text-bone'
+        >
+          Talk to us →
+        </Link>
+      </div>
+    </section>
+  </Page>
+);
 
 export default Home;

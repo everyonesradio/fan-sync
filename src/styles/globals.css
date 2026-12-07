@@ -2,119 +2,131 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * FanSync tokens. docs/design-system.md explains each one.
+ * The interface is the "issuing office": dark, quiet, mono labels.
+ * The card is the only loud thing on screen, and it wears the artist's colors.
+ */
 :root {
-  --foreground-rgb: 0, 0, 0;
-  --background-start-rgb: 214, 219, 220;
-  --background-end-rgb: 255, 255, 255;
+  --fs-void: #0b0b08;
+  --fs-carbon: #16160f;
+  --fs-graphite: #2a2a22;
+  --fs-ash: #8a897f;
+  --fs-bone: #f4f3ec;
+  --fs-volt: #dae100;
+  --fs-signal: #ff4d2e;
+
+  /* Card material. Overridden per artist on the card root. */
+  --card-accent: var(--fs-volt);
+  --card-ink: #12130a;
+  --card-paper: #f4f3ec;
+  --card-glow: #e8f040;
+
+  --radius-card: 18px;
+  color-scheme: dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --foreground-rgb: 255, 255, 255;
-    --background-start-rgb: 0, 0, 0;
-    --background-end-rgb: 0, 0, 0;
-  }
+html,
+body {
+  background: var(--fs-void);
+  color: var(--fs-bone);
 }
 
 body {
-  color: rgb(var(--foreground-rgb));
-  background: rgb(0, 0, 0);
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--fs-volt);
+  color: var(--fs-void);
+}
+
+:focus-visible {
+  outline: 2px solid var(--fs-volt);
+  outline-offset: 3px;
+}
+
+@layer components {
+  /* Condensed display type. Archivo's width axis does the squeeze. */
+  .type-display {
+    font-family: var(--font-archivo), system-ui, sans-serif;
+    font-stretch: 68%;
+    font-weight: 850;
+    text-transform: uppercase;
+    letter-spacing: -0.01em;
+    line-height: 0.9;
+  }
+
+  .type-label {
+    font-family: var(--font-plex-mono), ui-monospace, monospace;
+    font-size: 0.6875rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 h-11 text-sm font-bold transition-[transform,background-color,color,box-shadow] duration-150 active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none;
+  }
+  .btn-primary {
+    @apply btn bg-volt text-void hover:shadow-[0_0_0_4px_rgba(218,225,0,0.25)];
+  }
+  .btn-ghost {
+    @apply btn border border-graphite text-bone hover:border-ash hover:bg-carbon;
+  }
+
+  .field {
+    @apply block w-full rounded-xl border border-graphite bg-carbon px-4 h-12 text-base text-bone placeholder:text-ash/70 outline-none transition-colors focus:border-volt;
+  }
+
+  .panel {
+    @apply rounded-2xl border border-graphite bg-carbon/80 backdrop-blur;
+  }
 }
 
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
-
 .scrollbar-hide {
-  -ms-overflow-style: none; /* IE and Edge */
-  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
-.photo-bg {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 250px;
-  height: 250px;
-  border-radius: 50%;
-  background-color: white;
-  margin: 0 auto;
+/* Holographic laminate. Position follows the pointer through --mx / --my. */
+.holo {
+  background: radial-gradient(
+      farthest-corner circle at var(--mx, 50%) var(--my, 50%),
+      rgba(255, 255, 255, 0.55) 0%,
+      rgba(255, 255, 255, 0.1) 25%,
+      transparent 55%
+    ),
+    repeating-linear-gradient(
+      115deg,
+      #ff6ad5 0%,
+      #c774e8 6%,
+      #ad8cff 12%,
+      #8795e8 18%,
+      #94d0ff 24%,
+      #b3ffd9 30%,
+      #fff7a8 36%,
+      #ff6ad5 42%
+    );
+  background-size:
+    100% 100%,
+    300% 300%;
+  background-position:
+    center,
+    calc(var(--mx, 50%) * 1.2) calc(var(--my, 50%) * 1.2);
+  mix-blend-mode: color-dodge;
+  filter: saturate(1.1) contrast(1.05);
 }
 
-@layer base {
-  :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 240 5.9% 10%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 240 10% 3.9%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
   }
-  .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 10% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 5.9% 10%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
-  }
-}
-
-@layer base {
-  * {
-    @apply border-border;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-}
-
-@keyframes slide-up {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
-.animate-slide-up {
-  animation: slide-up 0.3s ease-out forwards;
 }

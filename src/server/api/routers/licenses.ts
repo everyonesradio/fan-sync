@@ -126,7 +126,7 @@ export const licensesRouter = createTRPCRouter({
         });
       }
 
-      if (!isOwnPhoto(input.photo.url, input.photo.path)) {
+      if (!(await isOwnPhoto(input.photo.url, input.photo.path))) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: "Upload your photo again.",
@@ -277,7 +277,7 @@ export const licensesRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       await rateLimit("manage", ctx.ipHash);
       const fan = await ownedFan(ctx.prisma, input.id, input.token);
-      await deletePhoto(fan.photoPath);
+      await deletePhoto(fan.profilePicture, fan.photoPath);
       await ctx.prisma.report.deleteMany({ where: { fanUuid: fan.uuid } });
       await ctx.prisma.fan.delete({ where: { id: fan.id } });
       return { ok: true };

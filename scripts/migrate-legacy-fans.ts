@@ -7,10 +7,15 @@
  *
  * Legacy rows keep their stored date of birth; the fan can delete it with
  * their license. Legacy fans have no edit token: they use /lost to get one.
+ *
+ * Photos move from Firebase to Vercel Blob through the same cleanup as new
+ * uploads (EXIF stripped), so deleting a license deletes its photo too. Once
+ * this has run, the Firebase bucket can be emptied and the project retired.
  */
 import { PrismaClient } from "@prisma/client";
 
 import { ensureArtist } from "@/server/services/artists";
+import { copyPhotoFromUrl, looksLikeOwnPhoto } from "@/server/services/storage";
 
 /** The artist row (name, Spotify photo, theme) comes from Spotify, like any other. */
 const SGAWD_SPOTIFY_ID = "4ufHiOJK9tL0y3QfNwGJ6l";
@@ -32,8 +37,21 @@ async function main() {
     if (dry || !artist) return;
 
     let n = artist.licenseCount;
+    let moved = 0;
     for (const fan of legacy) {
       n++;
+      let photo: { url: string; path: string } | null = null;
+      if (
+        fan.profilePicture &&
+        !looksLikeOwnPhoto(fan.profilePicture, fan.photoPath ?? "")
+      ) {
+        try {
+          photo = await copyPhotoFromUrl(fan.profilePicture);
+          moved++;
+        } catch (error) {
+          console.error(`photo copy failed for ${fan.uuid}`, error);
+        }
+      }
       await prisma.fan.update({
         where: { id: fan.id },
         data: {
@@ -46,6 +64,9 @@ async function main() {
           hidden: false,
           reportCount: 0,
           marketingOptIn: false,
+          ...(photo
+            ? { profilePicture: photo.url, photoPath: photo.path }
+            : {}),
         },
       });
     }
@@ -54,6 +75,7 @@ async function main() {
       data: { licenseCount: n },
     });
     console.log(`Numbered ${legacy.length} licenses, SGaWD count is now ${n}.`);
+    console.log(`Moved ${moved} photos to Vercel Blob.`);
   } finally {
     await prisma.$disconnect();
   }

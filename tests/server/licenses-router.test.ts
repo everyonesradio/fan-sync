@@ -9,8 +9,8 @@ vi.mock("@/server/services/email", () => ({
   EmailService: { sendElement: vi.fn().mockResolvedValue([{}]) },
 }));
 vi.mock("@/server/services/storage", () => ({
-  isOwnPhoto: (url: string) =>
-    url.startsWith("https://firebasestorage.googleapis.com/"),
+  isOwnPhoto: async (url: string) =>
+    url.startsWith("https://store.public.blob.vercel-storage.com/"),
   deletePhoto: vi.fn(),
 }));
 vi.mock("@/server/services/catalog", () => ({
@@ -43,7 +43,7 @@ const fan = {
   marketingOptIn: true,
   username: "adaokafor",
   location: "Lagos",
-  profilePicture: "https://firebasestorage.googleapis.com/x",
+  profilePicture: "https://store.public.blob.vercel-storage.com/licenses/x.jpg",
   photoPath: "licenses/x.jpg",
   signature: null,
   signaturePath: "M0 0L1 1Z",
@@ -91,7 +91,7 @@ const validInput = () => ({
   email: "ADA@example.com",
   birthDate: "1998-04-12",
   photo: {
-    url: "https://firebasestorage.googleapis.com/v0/b/x/o/licenses%2Fabc.jpg",
+    url: "https://store.public.blob.vercel-storage.com/licenses/abc.jpg",
     path: "licenses/abc.jpg",
   },
   signaturePath: "M10 10Q20 20 30 30Z",

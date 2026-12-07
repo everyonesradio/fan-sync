@@ -10,6 +10,8 @@ npm install
 npm run dev                  # http://localhost:3000
 ```
 
+Photo uploads need `BLOB_READ_WRITE_TOKEN` locally (`vercel env pull .env.local`); on Vercel the Blob store connection provides it.
+
 No database or Spotify keys? Open `/a/demo/new` (the builder on fixture data) and `/styleguide` (the design system). Both work offline in development.
 
 | Command                                    | What                                                                 |
@@ -24,7 +26,7 @@ No database or Spotify keys? Open `/a/demo/new` (the builder on fixture data) an
 ## How it fits together
 
 - **Pages router** (`src/pages`): `/` search, `/a/[slug]` artist page, `/a/[slug]/new` builder, `/license/[id]`, `/license/[id]/manage`, `/explore`, `/artists`, `/privacy`, `/terms`, `/lost`, `/unsubscribe`, `/styleguide`.
-- **App router route handlers** (`src/app/api`): `upload` (photo → sharp → Firebase) and `og/license/[id]` (share images via `next/og`).
+- **App router route handlers** (`src/app/api`): `upload` (photo → sharp → Vercel Blob) and `og/license/[id]` (share images via `next/og`).
 - **tRPC** (`src/server/api/routers`): `artists`, `licenses`, `explore`, `moderation`, `waitlist`. Every procedure is rate limited per hashed IP.
 - **Spotify** (`src/server/spotify`): a small fetch client, no SDK. The catalog is cached on the `Artist` row for a day.
 - **The card** (`src/components/license`): a DOM card in CSS 3D while building, a floating three.js card once issued. See `docs/adr/0001-css-3d-card.md`.

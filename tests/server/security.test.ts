@@ -68,3 +68,38 @@ describe("tokens", () => {
   it("makes ids in the public format", () =>
     expect(newLicenseId()).toMatch(/^[A-Z]{3}\d{8}$/));
 });
+
+describe("looksLikeOwnPhoto", () => {
+  const path = "licenses/0123456789abcdef01234567.jpg";
+  it("accepts our license paths on a public Blob host", async () => {
+    const { looksLikeOwnPhoto } = await import("@/server/services/storage");
+    expect(
+      looksLikeOwnPhoto(
+        `https://abc123.public.blob.vercel-storage.com/${path}`,
+        path
+      )
+    ).toBe(true);
+  });
+  it("rejects other hosts, mismatched paths and odd names", async () => {
+    const { looksLikeOwnPhoto } = await import("@/server/services/storage");
+    expect(looksLikeOwnPhoto(`https://evil.example/${path}`, path)).toBe(false);
+    expect(
+      looksLikeOwnPhoto(
+        `https://abc123.public.blob.vercel-storage.com/licenses/ffffffffffffffffffffffff.jpg`,
+        path
+      )
+    ).toBe(false);
+    expect(
+      looksLikeOwnPhoto(
+        "https://abc123.public.blob.vercel-storage.com/x.jpg",
+        "x.jpg"
+      )
+    ).toBe(false);
+    expect(
+      looksLikeOwnPhoto(
+        `http://abc123.public.blob.vercel-storage.com/${path}`,
+        path
+      )
+    ).toBe(false);
+  });
+});

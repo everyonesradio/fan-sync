@@ -12,7 +12,7 @@ import {
 
 export const runtime = "nodejs";
 
-/** Photo upload for the builder. Returns a storage path the create call must echo back. */
+/** Photo upload for the builder. Returns the Blob url & path the create call must echo back. */
 export async function POST(request: Request) {
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
@@ -30,6 +30,18 @@ export async function POST(request: Request) {
     return Response.json(
       { error: "That photo is over 8 MB." },
       { status: 413 }
+    );
+  }
+
+  // Vercel provides Blob credentials through the store connection (OIDC); local
+  // dev needs the token. Say so plainly instead of a generic failure.
+  if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.VERCEL) {
+    console.error(
+      "upload: no BLOB_READ_WRITE_TOKEN. Run `vercel env pull .env.local`."
+    );
+    return Response.json(
+      { error: "Photo storage isn't set up here yet." },
+      { status: 503 }
     );
   }
 

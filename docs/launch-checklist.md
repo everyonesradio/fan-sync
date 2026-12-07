@@ -1,6 +1,6 @@
 # Launch checklist
 
-The code is ready. These steps need a human with access to Vercel, Spotify, MongoDB, Firebase and SendGrid. Do them in order.
+The code is ready. These steps need a human with access to Vercel, Spotify, MongoDB, SendGrid and (once, for the photo move) Firebase. Do them in order.
 
 ## Before the first deploy of this branch
 
@@ -9,8 +9,10 @@ The code is ready. These steps need a human with access to Vercel, Spotify, Mong
 - [ ] Optional: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` for bot protection on issue.
 - [ ] `npm run db:push` against production, by hand. Builds no longer push the schema.
 - [ ] In Atlas, add a TTL index on `RateLimit.resetAt` (`expireAfterSeconds: 0`).
-- [ ] `npm run migrate:legacy -- --dry-run`, read the output, then run it for real. This attaches the existing SGaWD licenses to the new Artist model and numbers them.
-- [ ] **Photo storage.** `/api/upload` stores photos with the Firebase _client_ SDK and no service account, so the bucket has to allow unauthenticated writes to `licenses/`, and anyone with the public config could write or delete there. Before launch, either move uploads to `firebase-admin` with a service account and lock the bucket to read-only, or move to Vercel Blob. Only `src/server/services/storage.ts` changes either way.
+- [ ] `npm run migrate:legacy -- --dry-run` and read the output. The real run (below, once Blob exists) attaches the existing SGaWD licenses to the new Artist model, numbers them and moves their photos.
+- [ ] **Photo storage (Vercel Blob).** Create a **public** Blob store and connect it to the project: Storage → Create → Blob in the dashboard, or `vercel blob create-store fansync-photos --access public`. Connecting gives production credentials. For local dev, `vercel env pull .env.local` adds `BLOB_READ_WRITE_TOKEN`.
+- [ ] Run `npm run migrate:legacy` (after the dry run above) **with Blob credentials set**. It copies legacy photos from Firebase into Blob, stripping EXIF on the way, and points the licenses at the new URLs. Check the "Moved N photos" line.
+- [ ] Then retire Firebase: empty the `licenses/` folder in the bucket, delete the `FIREBASE_*` variables in Vercel, and remove the `firebasestorage.googleapis.com` entry from `next.config.js` images.
 
 ## Email
 

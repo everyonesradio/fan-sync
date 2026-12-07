@@ -81,12 +81,11 @@ const privacy: LegalDoc = {
         "We use these providers to run FanSync. They process data for us under their own terms and security practices.",
       ],
       list: [
-        "MongoDB Atlas stores license records.",
-        "Firebase Storage, by Google, stores photos and signatures.",
+        "MongoDB Atlas stores license records, including your signature.",
         "SendGrid, by Twilio, sends our emails.",
-        "Vercel hosts the site and runs Vercel Web Analytics, which is cookieless and doesn't track you across sites.",
+        "Vercel hosts the site, stores photos in Vercel Blob, and runs Vercel Web Analytics, which is cookieless and doesn't track you across sites.",
         "The Spotify Web API provides artist and track data. There's no Spotify login, so we never receive your Spotify account data.",
-        "Song previews may come from Deezer's public API. We don't send it any personal data.",
+        "Song previews come from Spotify or, where enabled, Apple's iTunes Search API. We don't send either any personal data.",
       ],
     },
     {

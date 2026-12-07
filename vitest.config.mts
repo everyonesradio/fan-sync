@@ -7,6 +7,7 @@ export default defineConfig({
   plugins: [tsconfigPaths(), react()],
   test: {
     environment: "jsdom",
+    setupFiles: ["./tests/setup.ts"],
     env: {
       SKIP_ENV_VALIDATION: "1",
       APP_SECRET: "test-secret-test-secret-test-secret-0000",

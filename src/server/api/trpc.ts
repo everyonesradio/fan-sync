@@ -10,7 +10,7 @@ import superjson from "superjson";
 import { ZodError } from "zod";
 
 // ** Custom Components, Hooks, Utils, etc.
-import { readCookie, readSession, SESSION_COOKIE } from "@/server/auth/session";
+import { getIdentity, type Identity } from "@/server/auth/identity";
 import { hashIp } from "@/server/security/tokens";
 import prisma from "@lib/prisma";
 
@@ -45,10 +45,8 @@ export const createTRPCContext = async (opts: CreateNextContextOptions) => {
     ipHash: hashIp(ip),
     /** Two-letter country from Vercel's edge, used for the EU/UK age floor. */
     country: typeof country === "string" ? country : null,
-    /** Signed-in artist team member, from the session cookie. */
-    ownerEmail: readSession(
-      readCookie(opts.req.headers.cookie, SESSION_COOKIE)
-    ),
+    /** Signed-in person, if any. Which artists they may open is checked per call. */
+    viewer: getIdentity(opts.req),
     setCookie: (cookie: string) => opts.res.setHeader("Set-Cookie", cookie),
     secure: process.env.NODE_ENV === "production",
   } as Context;
@@ -59,7 +57,7 @@ export type Context = {
   ip: string;
   ipHash: string;
   country: string | null;
-  ownerEmail?: string | null;
+  viewer?: Identity | null;
   setCookie?: (cookie: string) => void;
   secure?: boolean;
 };
@@ -141,11 +139,11 @@ export const publicProcedure = t.procedure.use(timingMiddleware);
 
 /** Signed-in artist team member. Which artists they may touch is checked per call. */
 export const ownerProcedure = publicProcedure.use(({ ctx, next }) => {
-  if (!ctx.ownerEmail) {
+  if (!ctx.viewer) {
     throw new TRPCError({
       code: "UNAUTHORIZED",
       message: "Sign in to your artist dashboard.",
     });
   }
-  return next({ ctx: { ...ctx, ownerEmail: ctx.ownerEmail } });
+  return next({ ctx: { ...ctx, viewer: ctx.viewer } });
 });

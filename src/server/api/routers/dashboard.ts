@@ -5,7 +5,7 @@ import { z } from "zod";
 
 // ** Custom Components, Hooks, Utils, etc.
 import { HOUSE_THEME, themeFromAccent } from "@/lib/color";
-import { consumeLogin, requestLogin } from "@/server/auth/login";
+import { mockLoginEnabled } from "@/server/auth/identity";
 import {
   clearSessionCookie,
   createSession,
@@ -16,7 +16,11 @@ import { publicEvent } from "@/server/services/history";
 import { deletePhoto, isOwnPhoto } from "@/server/services/storage";
 import {
   artistImage,
+  bindMemberships,
+  memberWhere,
   ownedArtist,
+  ROLES,
+  teamOf,
   weeklyCounts,
   workspaceFan,
 } from "@/server/services/workspace";
@@ -29,32 +33,27 @@ const slug = z.string().min(1).max(80);
 const PAGE = 50;
 
 export const dashboardRouter = createTRPCRouter({
-  /** Always answers the same, so the form can't tell who's a client. */
-  requestLogin: publicProcedure
+  /** Which sign-in the login page should show. */
+  auth: publicProcedure.query(() => ({
+    provider: "mock" as const,
+    enabled: mockLoginEnabled(),
+  })),
+
+  /**
+   * Mock sign-in until Clerk: trusts the typed email. Off in production unless
+   * MOCK_LOGIN=true, because anyone could type a team's address.
+   */
+  signIn: publicProcedure
     .input(z.object({ email }))
     .mutation(async ({ ctx, input }) => {
-      await rateLimit("login", ctx.ipHash);
-      try {
-        await requestLogin(ctx.prisma, input.email);
-      } catch (error) {
-        console.error("login request failed", error);
-      }
-      return { ok: true };
-    }),
-
-  verifyLogin: publicProcedure
-    .input(z.object({ token: z.string().min(20).max(100) }))
-    .mutation(async ({ ctx, input }) => {
-      await rateLimit("login", ctx.ipHash);
-      const signedIn = await consumeLogin(ctx.prisma, input.token);
-      if (!signedIn) {
+      if (!mockLoginEnabled()) {
         throw new TRPCError({
-          code: "UNAUTHORIZED",
-          message:
-            "That link has expired or was already used. Ask for a new one.",
+          code: "FORBIDDEN",
+          message: "Artist sign-in isn't open on this site yet.",
         });
       }
-      ctx.setCookie?.(sessionCookie(createSession(signedIn), !!ctx.secure));
+      await rateLimit("login", ctx.ipHash);
+      ctx.setCookie?.(sessionCookie(createSession(input.email), !!ctx.secure));
       return { ok: true };
     }),
 
@@ -64,13 +63,18 @@ export const dashboardRouter = createTRPCRouter({
   }),
 
   me: publicProcedure.query(async ({ ctx }) => {
-    if (!ctx.ownerEmail) return null;
-    const artists = await ctx.prisma.artist.findMany({
-      where: { ownerEmails: { has: ctx.ownerEmail } },
-      orderBy: { name: "asc" },
+    const viewer = ctx.viewer;
+    if (!viewer) return null;
+    const members = await ctx.prisma.artistMember.findMany({
+      where: memberWhere(viewer),
+      include: { artist: true },
     });
+    await bindMemberships(ctx.prisma, viewer, members);
+    const artists = members
+      .map((m) => m.artist)
+      .sort((a, b) => a.name.localeCompare(b.name));
     return {
-      email: ctx.ownerEmail,
+      email: viewer.email,
       artists: artists.map((a) => ({
         slug: a.slug,
         name: a.name,
@@ -84,10 +88,10 @@ export const dashboardRouter = createTRPCRouter({
     .input(z.object({ slug }))
     .query(async ({ ctx, input }) => {
       await rateLimit("dashboard", ctx.ipHash);
-      const artist = await ownedArtist(ctx.prisma, ctx.ownerEmail, input.slug);
+      const artist = await ownedArtist(ctx.prisma, ctx.viewer, input.slug);
       const base = { artistId: artist.id };
       const since = new Date(Date.now() - 12 * 7 * 86_400_000);
-      const [total, optedIn, onExplore, recent] = await Promise.all([
+      const [total, optedIn, onExplore, recent, team] = await Promise.all([
         ctx.prisma.fan.count({ where: base }),
         ctx.prisma.fan.count({ where: { ...base, artistOptIn: true } }),
         ctx.prisma.fan.count({
@@ -97,6 +101,7 @@ export const dashboardRouter = createTRPCRouter({
           where: { ...base, timestamp: { gte: since } },
           select: { timestamp: true },
         }),
+        teamOf(ctx.prisma, artist.id),
       ]);
       return {
         artist: {
@@ -107,8 +112,9 @@ export const dashboardRouter = createTRPCRouter({
           spotifyImageUrl: artist.imageUrl,
           headerImageUrl: artist.headerImageUrl,
           theme: artist.theme ?? HOUSE_THEME,
-          owners: artist.ownerEmails,
         },
+        role: artist.role,
+        team,
         totals: { total, optedIn, onExplore },
         weekly: weeklyCounts(
           recent.flatMap((f) => (f.timestamp ? [f.timestamp] : []))
@@ -130,7 +136,7 @@ export const dashboardRouter = createTRPCRouter({
     )
     .query(async ({ ctx, input }) => {
       await rateLimit("dashboard", ctx.ipHash);
-      const artist = await ownedArtist(ctx.prisma, ctx.ownerEmail, input.slug);
+      const artist = await ownedArtist(ctx.prisma, ctx.viewer, input.slug);
       const where: Prisma.FanWhereInput = { artistId: artist.id };
       if (input.optedIn) where.artistOptIn = true;
       if (input.q) {
@@ -163,7 +169,7 @@ export const dashboardRouter = createTRPCRouter({
   fan: ownerProcedure
     .input(z.object({ slug, licenseId: z.string().regex(/^[A-Z]{3}\d{8}$/) }))
     .query(async ({ ctx, input }) => {
-      const artist = await ownedArtist(ctx.prisma, ctx.ownerEmail, input.slug);
+      const artist = await ownedArtist(ctx.prisma, ctx.viewer, input.slug);
       const fan = await ctx.prisma.fan.findFirst({
         where: { uuid: input.licenseId, artistId: artist.id },
         include: { events: { orderBy: { createdAt: "desc" } } },
@@ -191,7 +197,7 @@ export const dashboardRouter = createTRPCRouter({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      const artist = await ownedArtist(ctx.prisma, ctx.ownerEmail, input.slug);
+      const artist = await ownedArtist(ctx.prisma, ctx.viewer, input.slug);
       const data: Prisma.ArtistUpdateInput = {};
       if (input.accent) data.theme = themeFromAccent(input.accent);
       if (input.header !== undefined) {
@@ -220,24 +226,55 @@ export const dashboardRouter = createTRPCRouter({
       };
     }),
 
-  /** Teammates sign in with their own email. Nobody can remove the last owner. */
-  setOwner: ownerProcedure
-    .input(z.object({ slug, email, add: z.boolean() }))
+  /**
+   * Owners add or remove teammates by email; each signs in with their own
+   * account. Nobody can remove the last owner.
+   */
+  setMember: ownerProcedure
+    .input(
+      z.object({
+        slug,
+        email,
+        add: z.boolean(),
+        role: z.enum(ROLES).default("member"),
+      })
+    )
     .mutation(async ({ ctx, input }) => {
-      const artist = await ownedArtist(ctx.prisma, ctx.ownerEmail, input.slug);
-      const owners = new Set(artist.ownerEmails);
-      if (input.add) owners.add(input.email);
-      else owners.delete(input.email);
-      if (owners.size === 0) {
+      const artist = await ownedArtist(ctx.prisma, ctx.viewer, input.slug);
+      if (artist.role !== "owner") {
         throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Add someone else before removing the last owner.",
+          code: "FORBIDDEN",
+          message: "Only owners can change the team.",
         });
       }
-      const updated = await ctx.prisma.artist.update({
-        where: { id: artist.id },
-        data: { ownerEmails: [...owners] },
-      });
-      return { owners: updated.ownerEmails };
+      const where = {
+        artistId_email: { artistId: artist.id, email: input.email },
+      };
+      if (input.add) {
+        await ctx.prisma.artistMember.upsert({
+          where,
+          create: {
+            artistId: artist.id,
+            email: input.email,
+            role: input.role,
+            invitedBy: ctx.viewer.email,
+            authUserId: null,
+          },
+          update: { role: input.role },
+        });
+      } else {
+        const team = await teamOf(ctx.prisma, artist.id);
+        const owners = team.filter((m) => m.role === "owner");
+        if (owners.length === 1 && owners[0].email === input.email) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Make someone else an owner before removing the last one.",
+          });
+        }
+        await ctx.prisma.artistMember.deleteMany({
+          where: { artistId: artist.id, email: input.email },
+        });
+      }
+      return { team: await teamOf(ctx.prisma, artist.id) };
     }),
 });

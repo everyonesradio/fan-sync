@@ -128,15 +128,30 @@ export const moderationRouter = createTRPCRouter({
     )
     .mutation(async ({ ctx, input }) => {
       assertAdmin(input.adminSecret);
-      await ctx.prisma.artist.update({
+      const artist = await ctx.prisma.artist.update({
         where: { slug: input.slug },
         data: {
           claimed: input.claimed,
           claimedAt: input.claimed ? new Date() : null,
-          ...(input.ownerEmails ? { ownerEmails: input.ownerEmails } : {}),
-          ...(input.claimed ? {} : { ownerEmails: [] }),
         },
       });
+      if (!input.claimed) {
+        await ctx.prisma.artistMember.deleteMany({
+          where: { artistId: artist.id },
+        });
+      }
+      for (const email of input.claimed ? input.ownerEmails ?? [] : []) {
+        await ctx.prisma.artistMember.upsert({
+          where: { artistId_email: { artistId: artist.id, email } },
+          create: {
+            artistId: artist.id,
+            email,
+            role: "owner",
+            authUserId: null,
+          },
+          update: { role: "owner" },
+        });
+      }
       return { ok: true };
     }),
 });

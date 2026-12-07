@@ -4,21 +4,70 @@ import { TRPCError } from "@trpc/server";
 
 // ** Custom Components, Hooks, Utils, etc.
 import { toCsv } from "@/lib/csv";
+import type { Identity } from "@/server/auth/identity";
 
 type Db = PrismaClient;
 
-/** The artist, if this signed-in email is on its team. Same error either way. */
-export async function ownedArtist(db: Db, email: string, slug: string) {
-  const artist = await db.artist.findFirst({
-    where: { slug, ownerEmails: { has: email.toLowerCase() } },
+export const ROLES = ["owner", "member"] as const;
+export type Role = (typeof ROLES)[number];
+
+/**
+ * Memberships this person holds: those bound to their account, plus any added
+ * for their email that nobody has claimed yet. A membership bound to another
+ * account doesn't match on email alone.
+ */
+export const memberWhere = (viewer: Identity) => ({
+  OR: [
+    { authUserId: viewer.id },
+    {
+      email: viewer.email.toLowerCase(),
+      OR: [{ authUserId: null }, { authUserId: { isSet: false } }],
+    },
+  ],
+});
+
+/** First sign-in: tie email-only memberships to this account. */
+export async function bindMemberships(
+  db: Db,
+  viewer: Identity,
+  members: { id: string; authUserId: string | null }[]
+) {
+  const ids = members.filter((m) => !m.authUserId).map((m) => m.id);
+  if (!ids.length) return;
+  await db.artistMember.updateMany({
+    where: { id: { in: ids } },
+    data: { authUserId: viewer.id, joinedAt: new Date() },
   });
-  if (!artist) {
+}
+
+/** The artist, if this person is on its team. Same error either way. */
+export async function ownedArtist(db: Db, viewer: Identity, slug: string) {
+  const artist = await db.artist.findUnique({ where: { slug } });
+  const member = artist
+    ? await db.artistMember.findFirst({
+        where: { artistId: artist.id, ...memberWhere(viewer) },
+      })
+    : null;
+  if (!artist || !member) {
     throw new TRPCError({
       code: "NOT_FOUND",
       message: "That artist isn't on your account.",
     });
   }
-  return artist;
+  await bindMemberships(db, viewer, [member]);
+  return { ...artist, role: member.role as Role };
+}
+
+export async function teamOf(db: Db, artistId: string) {
+  const rows = await db.artistMember.findMany({
+    where: { artistId },
+    orderBy: { createdAt: "asc" },
+  });
+  return rows.map((m) => ({
+    email: m.email,
+    role: m.role as Role,
+    joined: !!m.authUserId,
+  }));
 }
 
 export const artistImage = (a: Pick<Artist, "headerImageUrl" | "imageUrl">) =>

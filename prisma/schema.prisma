@@ -11,46 +11,53 @@ datasource db {
 
 /// One row per artist a fan has made a license for. Created on first pick from search.
 model Artist {
-  id              String       @id @default(auto()) @map("_id") @db.ObjectId
-  spotifyId       String       @unique
-  slug            String       @unique
+  id              String         @id @default(auto()) @map("_id") @db.ObjectId
+  spotifyId       String         @unique
+  slug            String         @unique
   name            String
   imageUrl        String?
-  followers       Int          @default(0)
+  followers       Int            @default(0)
   genres          String[]
   theme           ArtistTheme?
   /// Unofficial until the artist (or their team) claims the page with us.
-  claimed         Boolean      @default(false)
+  claimed         Boolean        @default(false)
   claimedAt       DateTime?
   /// Atomic counter behind "fan #1,204". Only ever incremented.
-  licenseCount    Int          @default(0)
+  licenseCount    Int            @default(0)
   catalog         Json?
   catalogAt       DateTime?
   /// Last time name, photo and followers were re-read from Spotify.
   spotifySyncedAt DateTime?
-  /// People who can sign in to this artist's dashboard. Lowercase. Set by us on claim.
-  ownerEmails     String[]
   /// Header image chosen by a claimed artist. Wins over the Spotify photo.
   headerImageUrl  String?
   headerImagePath String?
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
   fans            Fan[]
   events          FanEvent[]
-
-  @@index([ownerEmails])
+  members         ArtistMember[]
 }
 
-/// One-time sign-in links for artist dashboards. Only the hash is stored.
-model LoginToken {
-  id        String    @id @default(auto()) @map("_id") @db.ObjectId
-  email     String
-  tokenHash String    @unique
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
+/// Who can open an artist's dashboard. Added by email (on claim, or by a
+/// teammate); bound to the person's auth account the first time they sign in,
+/// so a later email change on their account keeps access.
+model ArtistMember {
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  artistId   String    @db.ObjectId
+  artist     Artist    @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  /// Lowercase.
+  email      String
+  /// The auth provider's user id (Clerk `user_…`; `mock_<email>` until Clerk lands).
+  authUserId String?
+  /// owner: can manage the team. member: everything else.
+  role       String    @default("owner")
+  invitedBy  String?
+  createdAt  DateTime  @default(now())
+  joinedAt   DateTime?
 
+  @@unique([artistId, email])
   @@index([email])
+  @@index([authUserId])
 }
 
 /// Fan history: what a fan has done in FanSync. Inner Circle tiers count these.

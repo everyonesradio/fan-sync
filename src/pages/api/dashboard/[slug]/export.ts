@@ -3,7 +3,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 
 // ** Custom Components, Hooks, Utils, etc.
 import { clientIp } from "@/server/api/trpc";
-import { readSession } from "@/server/auth/session";
+import { getIdentity } from "@/server/auth/identity";
 import { rateLimit } from "@/server/security/rate-limit";
 import { hashIp } from "@/server/security/tokens";
 import { exportFansCsv, ownedArtist } from "@/server/services/workspace";
@@ -15,12 +15,12 @@ export default async function handler(
   res: NextApiResponse
 ) {
   if (req.method !== "GET") return res.status(405).end();
-  const email = readSession(req.cookies.fs_artist);
-  if (!email) return res.status(401).json({ error: "Sign in first." });
+  const viewer = getIdentity(req);
+  if (!viewer) return res.status(401).json({ error: "Sign in first." });
 
   try {
     await rateLimit("dashboard", hashIp(clientIp(req.headers)));
-    const artist = await ownedArtist(prisma, email, String(req.query.slug));
+    const artist = await ownedArtist(prisma, viewer, String(req.query.slug));
     const csv = await exportFansCsv(prisma, artist);
     const date = new Date().toISOString().slice(0, 10);
     res.setHeader("Content-Type", "text/csv; charset=utf-8");

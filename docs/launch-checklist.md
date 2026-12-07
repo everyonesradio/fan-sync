@@ -16,7 +16,9 @@ The code is ready. These steps need a human with access to Vercel, Spotify, Mong
 
 ## Claiming an artist
 
-When we've confirmed an artist or their team, call `moderation.claim` with `{ adminSecret, slug, claimed: true, ownerEmails: ["manager@label.com"] }`. The page turns official, and those emails can sign in at `/dashboard/login`. Owners add teammates themselves under Team.
+When we've confirmed an artist or their team, call `moderation.claim` with `{ adminSecret, slug, claimed: true, ownerEmails: ["manager@label.com"] }`. The page turns official and each email becomes an owner who can open the dashboard at `/dashboard/login`. Owners add teammates themselves under Team.
+
+Sign-in is a mock until Clerk lands (see `docs/adr/0004-artist-dashboard-members.md`). It's off in production. Only set `MOCK_LOGIN=true` there for a demo, and unset it after.
 
 ## Email
 

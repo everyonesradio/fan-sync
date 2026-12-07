@@ -50,9 +50,16 @@ export const hashIp = (ip: string) =>
 /** Short public license id: 3 letters + 8 digits, like the original format. */
 export function newLicenseId() {
   const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
-  const bytes = randomBytes(11);
+  const nextIndex = (bound: number) => {
+    const limit = Math.floor(256 / bound) * bound;
+    while (true) {
+      const byte = randomBytes(1)[0];
+      if (byte < limit) return byte % bound;
+    }
+  };
+
   let id = "";
-  for (let i = 0; i < 3; i++) id += letters[bytes[i] % letters.length];
-  for (let i = 3; i < 11; i++) id += String(bytes[i] % 10);
+  for (let i = 0; i < 3; i++) id += letters[nextIndex(letters.length)];
+  for (let i = 0; i < 8; i++) id += String(nextIndex(10));
   return id;
 }

@@ -17,6 +17,10 @@ export const LIMITS = {
   report: { limit: 10, windowSec: 60 * 60 },
   waitlist: { limit: 5, windowSec: 60 * 60 },
   preview: { limit: 60, windowSec: 60 },
+  login: { limit: 5, windowSec: 60 * 15 },
+  signup: { limit: 10, windowSec: 60 * 60 },
+  listen: { limit: 60, windowSec: 60 },
+  dashboard: { limit: 120, windowSec: 60 },
 } satisfies Record<string, Limit>;
 
 export type LimitName = keyof typeof LIMITS;

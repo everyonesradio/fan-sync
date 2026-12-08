@@ -2,8 +2,10 @@
 import { createCallerFactory, createTRPCRouter } from "@/server/api/trpc";
 
 import { artistsRouter } from "./routers/artists";
+import { dashboardRouter } from "./routers/dashboard";
 import { exploreRouter, moderationRouter } from "./routers/explore";
 import { licensesRouter } from "./routers/licenses";
+import { releasesRouter } from "./routers/releases";
 import { waitlistRouter } from "./routers/waitlist";
 
 /**
@@ -13,7 +15,9 @@ import { waitlistRouter } from "./routers/waitlist";
  */
 export const appRouter = createTRPCRouter({
   artists: artistsRouter,
+  dashboard: dashboardRouter,
   licenses: licensesRouter,
+  releases: releasesRouter,
   explore: exploreRouter,
   moderation: moderationRouter,
   waitlist: waitlistRouter,

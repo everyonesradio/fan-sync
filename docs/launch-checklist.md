@@ -14,6 +14,18 @@ The code is ready. These steps need a human with access to Vercel, Spotify, Mong
 - [ ] Run `npm run migrate:legacy` (after the dry run above) **with Blob credentials set**. It copies legacy photos from Firebase into Blob, stripping EXIF on the way, and points the licenses at the new URLs. Check the "Moved N photos" line.
 - [ ] Then retire Firebase: empty the `licenses/` folder in the bucket, delete the `FIREBASE_*` variables in Vercel, and remove the `firebasestorage.googleapis.com` entry from `next.config.js` images.
 
+## Claiming an artist
+
+When we've confirmed an artist or their team, call `moderation.claim` with `{ adminSecret, slug, claimed: true, ownerEmails: ["manager@label.com"] }`. The page turns official and each email becomes an owner who can open the dashboard at `/dashboard/login`. Owners add teammates themselves under Team.
+
+Sign-in is a mock until Clerk lands (see `docs/adr/0004-artist-dashboard-members.md`). It's off in production. Only set `MOCK_LOGIN=true` there for a demo, and unset it after.
+
+## Releases
+
+- [ ] `npm run db:push` adds `Release`, `ReleaseSignup` and `ReleaseClick`.
+- [ ] Release-day emails run on **Vercel Schedules** (beta): `release-day-emails`, hourly at :05, calling the private function `api/schedules/release-day`. Static schedules start active in production. Check the project's **Schedules** tab after the first production deploy, and use **Run Schedule** to test it.
+- [ ] Artists add releases under Dashboard → Releases. "Fill from a link" takes a Spotify album link or a UPC and finds the same UPC on Apple Music and Deezer. Unreleased music often isn't listed anywhere yet, so they may type it in by hand.
+
 ## Email
 
 - [ ] Authenticate the sending domain in SendGrid: SPF, DKIM, DMARC.

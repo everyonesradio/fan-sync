@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "src/app/api/schedules/release-day/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "release-day-emails": {
+      "schedule": "5 * * * *",
+      "function": "api/schedules/release-day"
+    }
+  }
+}

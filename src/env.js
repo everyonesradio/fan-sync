@@ -24,6 +24,10 @@ export const env = createEnv({
 
     // Signs edit links, unsubscribe links and hashes IPs for rate limiting.
     APP_SECRET: z.string().min(32),
+    // Set by Vercel: production, preview or development. Unset locally.
+    VERCEL_ENV: z.enum(["production", "preview", "development"]).optional(),
+    // Mock artist sign-in is off in production unless this is "true". Goes away with Clerk.
+    MOCK_LOGIN: z.enum(["true", "false"]).optional(),
     // Lets the team hide reported licenses. Leave unset to disable moderation calls.
     ADMIN_SECRET: z.string().min(16).optional(),
 
@@ -53,6 +57,8 @@ export const env = createEnv({
 
     APP_SECRET: process.env.APP_SECRET,
     ADMIN_SECRET: process.env.ADMIN_SECRET,
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    MOCK_LOGIN: process.env.MOCK_LOGIN,
 
     SENDGRID_API_KEY: process.env.SENDGRID_API_KEY,
     DEFAULT_MAIL_FROM: process.env.DEFAULT_MAIL_FROM,

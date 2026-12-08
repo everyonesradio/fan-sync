@@ -53,6 +53,8 @@ const privacy: LegalDoc = {
         "Show it on the explore page, only if you opt in.",
         "Prevent abuse, spam and fake signups.",
         "Send occasional emails from FanSync and Everyone about the artist and FanSync, only if you opt in.",
+        "If you ask to hear when a release is out, store your email for that release and send you one email on release day. If you have a license with that artist, the sign-up shows in your history. Each release email has its own unsubscribe link.",
+        "Count clicks on release listen links per streaming service. We don't record who clicked.",
       ],
     },
     {
@@ -69,7 +71,8 @@ const privacy: LegalDoc = {
       body: [
         "Your public license link, and explore if you opt in, show only your username, photo, city, anthem, artist, license number and signature.",
         "We never show your email, date of birth or full name publicly.",
-        "If an artist later claims their page, we may offer you the chance to hear from them. Only if you say yes, in a separate opt-in shown at that time, will we share your username and email with that artist.",
+        "Once an artist has claimed their page, you can let their team contact you. Only if you turn that on, on the license form or later from your manage link, do we share your name, email, username, city and FanSync history with that artist's team, who can see it in their dashboard and export it. You can turn it off at any time; that stops new exports but can't recall copies the artist already downloaded.",
+        "An artist's team always sees licenses for their page without contact details: license number, username, city, anthem and history.",
         "We don't sell your personal information. We don't share it for cross-context behavioral advertising.",
         "We may disclose information if the law requires it, or to protect people from harm.",
       ],
@@ -95,6 +98,7 @@ const privacy: LegalDoc = {
         "We keep your license until you delete it. When you delete it, we remove your photo and signature from storage.",
         "Uploads from signups that were never completed are cleaned up within 7 days.",
         "For rate limiting, we store a hashed version of your IP address briefly. Those keys expire within an hour.",
+        "Release sign-ups are kept with the release and deleted when the artist deletes it, or when you unsubscribe from that release.",
         "SendGrid keeps email logs according to its own retention policy.",
       ],
     },

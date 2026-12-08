@@ -22,6 +22,11 @@ import {
 import { getCatalog } from "@/server/services/catalog";
 import { EmailService } from "@/server/services/email";
 import {
+  EVENT_TYPES,
+  publicEvent,
+  recordEvent,
+} from "@/server/services/history";
+import {
   exportLicense,
   ownerLicense,
   publicLicense,
@@ -183,6 +188,8 @@ export const licensesRouter = createTRPCRouter({
           termsAcceptedAt: now,
           marketingOptIn: input.marketingOptIn,
           marketingAt: input.marketingOptIn ? now : null,
+          artistOptIn: artist.claimed && input.artistOptIn,
+          artistOptInAt: artist.claimed && input.artistOptIn ? now : null,
           editTokenHash: hash,
           username: input.username,
           location: input.city,
@@ -197,6 +204,13 @@ export const licensesRouter = createTRPCRouter({
         },
       });
 
+      await recordEvent(ctx.prisma, {
+        fanId: fan.id,
+        artistId: artist.id,
+        type: "license",
+        label: EVENT_TYPES.license,
+        at: now,
+      });
       await sendWelcome(fan, artist, editToken);
 
       return { id: fan.uuid, number: fan.licenseNumber, editToken };
@@ -239,6 +253,19 @@ export const licensesRouter = createTRPCRouter({
       return { ...ownerLicense(fan, fan.artist), hidden: fan.hidden };
     }),
 
+  /** The fan's own history with this artist. */
+  history: publicProcedure
+    .input(z.object({ id: licenseId, token }))
+    .query(async ({ ctx, input }) => {
+      await rateLimit("manage", ctx.ipHash);
+      const fan = await ownedFan(ctx.prisma, input.id, input.token);
+      const events = await ctx.prisma.fanEvent.findMany({
+        where: { fanId: fan.id },
+        orderBy: { createdAt: "desc" },
+      });
+      return events.map(publicEvent);
+    }),
+
   update: publicProcedure
     .input(
       z.object({
@@ -246,6 +273,7 @@ export const licensesRouter = createTRPCRouter({
         token,
         isPublic: z.boolean().optional(),
         marketingOptIn: z.boolean().optional(),
+        artistOptIn: z.boolean().optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
@@ -257,6 +285,12 @@ export const licensesRouter = createTRPCRouter({
           isPublic: input.isPublic,
           marketingOptIn: input.marketingOptIn,
           marketingAt: input.marketingOptIn ? new Date() : undefined,
+          ...(input.artistOptIn !== undefined && fan.artist?.claimed
+            ? {
+                artistOptIn: input.artistOptIn,
+                artistOptInAt: input.artistOptIn ? new Date() : null,
+              }
+            : {}),
         },
         include: { artist: true },
       });
@@ -279,6 +313,7 @@ export const licensesRouter = createTRPCRouter({
       const fan = await ownedFan(ctx.prisma, input.id, input.token);
       await deletePhoto(fan.profilePicture, fan.photoPath);
       await ctx.prisma.report.deleteMany({ where: { fanUuid: fan.uuid } });
+      await ctx.prisma.fanEvent.deleteMany({ where: { fanId: fan.id } });
       await ctx.prisma.fan.delete({ where: { id: fan.id } });
       return { ok: true };
     }),

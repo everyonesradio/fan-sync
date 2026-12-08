@@ -111,17 +111,47 @@ export const moderationRouter = createTRPCRouter({
       return { ok: true };
     }),
 
+  /**
+   * Marks a page official and sets who can sign in to its dashboard. Run after
+   * we've confirmed the artist or their team.
+   */
   claim: publicProcedure
-    .input(admin.extend({ slug: z.string(), claimed: z.boolean() }))
+    .input(
+      admin.extend({
+        slug: z.string(),
+        claimed: z.boolean(),
+        ownerEmails: z
+          .array(z.string().trim().toLowerCase().email())
+          .max(20)
+          .optional(),
+      })
+    )
     .mutation(async ({ ctx, input }) => {
       assertAdmin(input.adminSecret);
-      await ctx.prisma.artist.update({
+      const artist = await ctx.prisma.artist.update({
         where: { slug: input.slug },
         data: {
           claimed: input.claimed,
           claimedAt: input.claimed ? new Date() : null,
         },
       });
+      if (!input.claimed) {
+        await ctx.prisma.artistMember.deleteMany({
+          where: { artistId: artist.id },
+        });
+      }
+      for (const email of input.claimed ? input.ownerEmails ?? [] : []) {
+        await ctx.prisma.artistMember.upsert({
+          where: { artistId_email: { artistId: artist.id, email } },
+          create: {
+            artistId: artist.id,
+            email,
+            role: "owner",
+            authUserId: null,
+          },
+          update: { role: "owner" },
+        });
+      }
       return { ok: true };
     }),
 });

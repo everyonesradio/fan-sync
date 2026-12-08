@@ -1,0 +1,28 @@
+# AGENTS.md — FanSync
+
+FanSync: fan licenses for any artist, and the tools an artist's team uses to know those fans and reward them. Part of [Everyone](https://everyonesradio.com).
+
+## Commands
+
+```bash
+npm run dev           # localhost:3000
+npm run lint          # ESLint
+npm run type-check    # tsc --noEmit
+npm run test:run      # Vitest, once
+npm run format:check  # Prettier
+npm run build         # production build
+```
+
+## Conventions
+
+- **Commits:** one short lowercase sentence about why. No `feat:` prefixes. `&` for and, `w/` for with.
+- **PR titles:** a short Title Case headline.
+
+## Notion is the project brain
+
+The plan for FanSync lives in Notion: [FanSync](https://app.notion.com/p/395ae4e765bc47229bfdcf401bdd671a). It holds what the project is, the roadmap, decisions, docs and what needs a person. The rules are in [How we run projects](https://app.notion.com/p/430a631088a48140aa61d205d325b057).
+
+- When a change alters the roadmap, a decision, what the product does or its status, update the Notion page in the same session: the date in the Now box, Roadmap, Decisions and Needs a person.
+- Link GitHub issues and PRs from Notion; don't copy them.
+- No Notion access? Say so in the PR body and list what the page needs.
+- Clients, partnerships and money stay in Notion, never in this repo.

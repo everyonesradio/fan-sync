@@ -1,18 +1,18 @@
 # Launch checklist
 
-The code is ready. These steps need a human with access to Vercel, Spotify, MongoDB, SendGrid and (once, for the photo move) Firebase. Do them in order.
+The code is ready. These steps need a person with access to Vercel, Spotify, MongoDB and SendGrid. Do them in order.
 
 ## Before the first deploy of this branch
 
 - [ ] **Rotate the Spotify client secret.** The old one shipped to every browser as `NEXT_PUBLIC_SPOTIFY_CLIENT_SECRET`. Rotate it in the Spotify dashboard, set `SPOTIFY_CLIENT_SECRET` in Vercel, and **delete** the `NEXT_PUBLIC_` variable.
 - [ ] Set in Vercel: `APP_SECRET` (`openssl rand -hex 32`), `ADMIN_SECRET`, `MAIL_POSTAL_ADDRESS` (required by CAN-SPAM in every marketing email), `DEFAULT_MAIL_FROM`, `SENDGRID_API_KEY`.
 - [ ] Optional: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` for bot protection on issue.
-- [ ] `npm run db:push` against production, by hand. Builds no longer push the schema.
-- [ ] In Atlas, add a TTL index on `RateLimit.resetAt` (`expireAfterSeconds: 0`).
-- [ ] `npm run migrate:legacy -- --dry-run` and read the output. The real run (below, once Blob exists) attaches the existing SGaWD licenses to the new Artist model, numbers them and moves their photos.
-- [ ] **Photo storage (Vercel Blob).** Create a **public** Blob store and connect it to the project: Storage → Create → Blob in the dashboard, or `vercel blob create-store fansync-photos --access public`. Connecting gives production credentials. For local dev, `vercel env pull .env.local` adds `BLOB_READ_WRITE_TOKEN`.
-- [ ] Run `npm run migrate:legacy` (after the dry run above) **with Blob credentials set**. It copies legacy photos from Firebase into Blob, stripping EXIF on the way, and points the licenses at the new URLs. Check the "Moved N photos" line.
-- [ ] Then retire Firebase: empty the `licenses/` folder in the bucket, delete the `FIREBASE_*` variables in Vercel, and remove the `firebasestorage.googleapis.com` entry from `next.config.js` images.
+- [x] Production and staging are separate databases on the same cluster. Vercel's `DATABASE_URL` points Production at `FanSync`, and Preview and Development at `FanSync_staging`. `lib/prisma.ts` refuses the production database anywhere else unless `ALLOW_PROD_DB=true`.
+- [x] Schema pushed to `FanSync` and `FanSync_staging`, including the TTL index on `RateLimit.resetAt`. After a schema change, push to staging first, then production: `ALLOW_PROD_DB=true DATABASE_URL=<prod url> npm run db:push`.
+- [x] Pre-rebuild test data deleted from production (64 licenses, 28 waitlist rows). We start from zero, so the legacy migration is gone.
+- [x] **Photo storage (Vercel Blob).** The public store is connected and `BLOB_READ_WRITE_TOKEN` is set.
+- [ ] Retire Firebase: delete the bucket (or empty `licenses/`) and the `FIREBASE_*` variables in Vercel. Nothing reads them any more.
+- [ ] Optional: give staging its own Atlas database user, limited to `FanSync_staging`, so a staging credential can't touch production at all.
 
 ## Claiming an artist
 
@@ -45,7 +45,7 @@ Links work as soon as `db:push` runs: an artist pastes a private SoundCloud, unl
 - [ ] `npm run db:push` adds `Tier`, `Perk`, `PerkCode` and `PerkClaim`, and `tierIds` on `Listen`.
 - [ ] Artists set tiers and perks under Dashboard → Inner Circle. Membership is worked out from fan history on each request (ADR 0005), so a fan joins the moment they qualify.
 - [ ] After deploy, check the **Schedules** tab for `perk-unlock-emails` (hourly at :25). It emails members who opted into artist email when a perk opens, once per perk.
-- [ ] Paid tiers (Stripe Connect) are a follow-up: see #109.
+- [ ] Paid tiers (Stripe Connect) are a follow-up: see #119.
 
 ## Email
 

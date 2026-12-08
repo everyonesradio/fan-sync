@@ -5,12 +5,6 @@ const nextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "i.scdn.co", pathname: "**" },
       { protocol: "https", hostname: "*.public.blob.vercel-storage.com" },
-      // Legacy photos until `npm run migrate:legacy` copies them to Blob.
-      {
-        protocol: "https",
-        hostname: "firebasestorage.googleapis.com",
-        pathname: "**",
-      },
     ],
   },
   // Share images read bundled fonts from disk at runtime.

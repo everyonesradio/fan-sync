@@ -1,0 +1,8 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+jobs:
+  ci:
+    uses: everyonesradio/config/.github/workflows/ci.yml@main

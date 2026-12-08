@@ -1,0 +1,40 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "src/app/api/schedules/release-day/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    },
+    "src/app/api/schedules/show-sync/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    },
+    "src/app/api/schedules/perk-unlocks/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "release-day-emails": {
+      "schedule": "5 * * * *",
+      "function": "api/schedules/release-day"
+    },
+    "show-sync": {
+      "schedule": "17 4 * * *",
+      "function": "api/schedules/show-sync"
+    },
+    "perk-unlock-emails": {
+      "schedule": "25 * * * *",
+      "function": "api/schedules/perk-unlocks"
+    }
+  }
+}

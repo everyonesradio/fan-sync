@@ -418,11 +418,14 @@ export const IssuePanel = ({
   state,
   set,
   artistName,
+  artistClaimed = false,
   turnstile,
 }: {
   state: BuilderState;
   set: (patch: Partial<BuilderState>) => void;
   artistName: string;
+  /** Only claimed artists have a team to share contact details with. */
+  artistClaimed?: boolean;
   turnstile?: React.ReactNode;
 }) => {
   const age = state.birthDate ? checkAge(state.birthDate) : null;
@@ -481,6 +484,14 @@ export const IssuePanel = ({
             title={`Email me about ${artistName} & FanSync`}
             body='Drops, shows and new stamps. Unsubscribe anytime. Your license email comes either way.'
           />
+          {artistClaimed && (
+            <Toggle
+              checked={state.artistOptIn}
+              onChange={(artistOptIn) => set({ artistOptIn })}
+              title={`Let ${artistName}'s team contact me`}
+              body='Shares your name and email with them. Turn it off anytime from your manage link.'
+            />
+          )}
         </fieldset>
 
         <label className='flex items-start gap-3 text-sm'>

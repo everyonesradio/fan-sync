@@ -108,11 +108,24 @@ export function themeFromPixels(
 
   if (!best || best[1] < 0.18) return HOUSE_THEME;
 
-  const [h, s] = best;
-  const accent = hslToHex([h, Math.max(s, 0.55), 0.55]);
-  const ink = hslToHex([h, Math.min(s, 0.45), 0.1]);
-  const paper = hslToHex([h, Math.min(s, 0.35), 0.95]);
-  const glow = hslToHex([h, Math.max(s, 0.7), 0.62]);
+  return themeFromHue(best[0], best[1]);
+}
 
-  return { accent, ink, paper, glow };
+/** Accent, ink, paper and glow from one hue, by the card material rules. */
+export function themeFromHue(h: number, s: number): CardTheme {
+  return {
+    accent: hslToHex([h, Math.max(s, 0.55), 0.55]),
+    ink: hslToHex([h, Math.min(s, 0.45), 0.1]),
+    paper: hslToHex([h, Math.min(s, 0.35), 0.95]),
+    glow: hslToHex([h, Math.max(s, 0.7), 0.62]),
+  };
+}
+
+/**
+ * A claimed artist's chosen color, normalized by the same rules as a photo
+ * theme, so ink still clears 7:1 on paper whatever they pick.
+ */
+export function themeFromAccent(hex: string): CardTheme {
+  const [h, s] = rgbToHsl(hexToRgb(hex));
+  return s < 0.18 ? HOUSE_THEME : themeFromHue(h, s);
 }

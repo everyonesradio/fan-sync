@@ -35,7 +35,7 @@ export function publicLicense(fan: Fan, artist?: Artist | null) {
       ? {
           slug: artist.slug,
           name: artist.name,
-          imageUrl: artist.imageUrl,
+          imageUrl: artist.headerImageUrl ?? artist.imageUrl,
           claimed: artist.claimed,
           theme: artist.theme ?? HOUSE_THEME,
         }
@@ -52,6 +52,7 @@ export function ownerLicense(fan: Fan, artist?: Artist | null) {
     name: fan.fullname,
     email: maskEmail(fan.email),
     marketingOptIn: fan.marketingOptIn,
+    artistOptIn: fan.artistOptIn,
   };
 }
 
@@ -67,6 +68,8 @@ export function exportLicense(fan: Fan, artist?: Artist | null) {
       termsAcceptedAt: fan.termsAcceptedAt,
       marketingOptIn: fan.marketingOptIn,
       marketingConsentAt: fan.marketingAt,
+      sharedWithArtist: fan.artistOptIn,
+      sharedWithArtistAt: fan.artistOptInAt,
       showOnExplore: fan.isPublic,
     },
   };

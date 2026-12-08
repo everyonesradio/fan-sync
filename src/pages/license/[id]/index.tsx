@@ -5,10 +5,13 @@ import React, { useEffect, useState } from "react";
 
 // ** Custom Components, Hooks, Utils, etc.
 import { FloatingLicense, fromLicense } from "@/components/license";
+import { TierBadges } from "@/components/license/InnerCircle";
 import Meta from "@/components/Meta";
+import { ReleaseStrip } from "@/components/ReleaseStrip";
 import { ReportButton } from "@/components/ReportButton";
 import { ShareSheet } from "@/components/ShareSheet";
 import { Page } from "@/components/shell/Layout";
+import { StubWall } from "@/components/StubWall";
 import { useFlatMode } from "@/hooks/useFlatMode";
 import { formatLicenseNumber } from "@/lib/slug";
 import { publicLicense, type PublicLicense } from "@/server/services/licenses";
@@ -108,6 +111,12 @@ const LicensePage = ({
             </p>
           )}
 
+          <TierBadges
+            licenseId={license.id}
+            accent={artist.theme.accent}
+            className='mt-5'
+          />
+
           <ShareSheet
             id={license.id}
             artistName={artist.name}
@@ -128,6 +137,17 @@ const LicensePage = ({
               </Link>
             )}
           </div>
+          <StubWall
+            licenseId={license.id}
+            theme={artist.theme}
+            className='mt-12'
+          />
+          <ReleaseStrip
+            artistSlug={artist.slug}
+            title={`New from ${artist.name}`}
+            className='mt-12'
+          />
+
           <div className='mt-10 flex items-center gap-4'>
             <ReportButton id={license.id} />
             {!artist.claimed && (

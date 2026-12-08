@@ -60,13 +60,6 @@ export async function uploadPhoto(input: Buffer, contentType: string) {
   return store(await normalize(input));
 }
 
-/** Legacy migration: copy a photo from its old URL through the same cleanup. */
-export async function copyPhotoFromUrl(url: string) {
-  const res = await fetch(url);
-  if (!res.ok) throw new UploadError(`Fetch failed (${res.status})`);
-  return store(await normalize(Buffer.from(await res.arrayBuffer())));
-}
-
 /** URL shape check: one of our license paths on a public Blob host. */
 export function looksLikeOwnPhoto(url: string, path: string) {
   try {

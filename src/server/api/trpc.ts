@@ -4,12 +4,13 @@
  */
 
 // ** Third-Party Imports
-import { initTRPC } from "@trpc/server";
+import { initTRPC, TRPCError } from "@trpc/server";
 import type { CreateNextContextOptions } from "@trpc/server/adapters/next";
 import superjson from "superjson";
 import { ZodError, z } from "zod";
 
 // ** Custom Components, Hooks, Utils, etc.
+import { getIdentity, type Identity } from "@/server/auth/identity";
 import { hashIp } from "@/server/security/tokens";
 import prisma from "@lib/prisma";
 
@@ -44,7 +45,21 @@ export const createTRPCContext = async (opts: CreateNextContextOptions) => {
     ipHash: hashIp(ip),
     /** Two-letter country from Vercel's edge, used for the EU/UK age floor. */
     country: typeof country === "string" ? country : null,
-  };
+    /** Signed-in person, if any. Which artists they may open is checked per call. */
+    viewer: getIdentity(opts.req),
+    setCookie: (cookie: string) => opts.res.setHeader("Set-Cookie", cookie),
+    secure: process.env.NODE_ENV === "production",
+  } as Context;
+};
+
+export type Context = {
+  prisma: typeof prisma;
+  ip: string;
+  ipHash: string;
+  country: string | null;
+  viewer?: Identity | null;
+  setCookie?: (cookie: string) => void;
+  secure?: boolean;
 };
 
 /**
@@ -55,7 +70,7 @@ export const createTRPCContext = async (opts: CreateNextContextOptions) => {
  * errors on the backend.
  */
 
-const t = initTRPC.context<typeof createTRPCContext>().create({
+const t = initTRPC.context<Context>().create({
   transformer: superjson,
   errorFormatter({ shape, error }) {
     return {
@@ -121,3 +136,14 @@ const timingMiddleware = t.middleware(async ({ next, path }) => {
  * are logged in.
  */
 export const publicProcedure = t.procedure.use(timingMiddleware);
+
+/** Signed-in artist team member. Which artists they may touch is checked per call. */
+export const ownerProcedure = publicProcedure.use(({ ctx, next }) => {
+  if (!ctx.viewer) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "Sign in to your artist dashboard.",
+    });
+  }
+  return next({ ctx: { ...ctx, viewer: ctx.viewer } });
+});

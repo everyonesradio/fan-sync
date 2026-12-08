@@ -11,26 +11,80 @@ datasource db {
 
 /// One row per artist a fan has made a license for. Created on first pick from search.
 model Artist {
-  id            String       @id @default(auto()) @map("_id") @db.ObjectId
-  spotifyId     String       @unique
-  slug          String       @unique
-  name          String
-  imageUrl      String?
-  followers     Int          @default(0)
-  genres        String[]
-  theme         ArtistTheme?
+  id              String         @id @default(auto()) @map("_id") @db.ObjectId
+  spotifyId       String         @unique
+  slug            String         @unique
+  name            String
+  imageUrl        String?
+  followers       Int            @default(0)
+  genres          String[]
+  theme           ArtistTheme?
   /// Unofficial until the artist (or their team) claims the page with us.
-  claimed       Boolean      @default(false)
-  claimedAt     DateTime?
+  claimed         Boolean        @default(false)
+  claimedAt       DateTime?
   /// Atomic counter behind "fan #1,204". Only ever incremented.
-  licenseCount  Int          @default(0)
-  catalog       Json?
-  catalogAt     DateTime?
+  licenseCount    Int            @default(0)
+  catalog         Json?
+  catalogAt       DateTime?
   /// Last time name, photo and followers were re-read from Spotify.
   spotifySyncedAt DateTime?
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-  fans          Fan[]
+  /// Header image chosen by a claimed artist. Wins over the Spotify photo.
+  headerImageUrl  String?
+  headerImagePath String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  fans            Fan[]
+  events          FanEvent[]
+  members         ArtistMember[]
+  releases        Release[]
+  /// MusicBrainz artist id, picked by the artist's team. setlist.fm keys shows on it.
+  mbid            String?
+  showsSyncedAt   DateTime?
+  shows           Show[]
+  listens         Listen[]
+  contacts        Contact[]
+  tiers           Tier[]
+  perks           Perk[]
+}
+
+/// Who can open an artist's dashboard. Added by email (on claim, or by a
+/// teammate); bound to the person's auth account the first time they sign in,
+/// so a later email change on their account keeps access.
+model ArtistMember {
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  artistId   String    @db.ObjectId
+  artist     Artist    @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  /// Lowercase.
+  email      String
+  /// The auth provider's user id (Clerk `user_…`; `mock_<email>` until Clerk lands).
+  authUserId String?
+  /// owner: can manage the team. member: everything else.
+  role       String    @default("owner")
+  invitedBy  String?
+  createdAt  DateTime  @default(now())
+  joinedAt   DateTime?
+
+  @@unique([artistId, email])
+  @@index([email])
+  @@index([authUserId])
+}
+
+/// Fan history: what a fan has done in FanSync. Inner Circle tiers count these.
+model FanEvent {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  fanId     String   @db.ObjectId
+  fan       Fan      @relation(fields: [fanId], references: [id], onDelete: Cascade)
+  artistId  String   @db.ObjectId
+  artist    Artist   @relation(fields: [artistId], references: [id])
+  /// license | presave | show | listen | tier
+  type      String
+  label     String
+  /// The release, show, listen or tier this event is about.
+  refId     String?
+  createdAt DateTime @default(now())
+
+  @@unique([fanId, type, refId])
+  @@index([artistId, type])
 }
 
 type ArtistTheme {
@@ -41,13 +95,13 @@ type ArtistTheme {
 }
 
 model Fan {
-  id              String    @id @default(auto()) @map("_id") @db.ObjectId
+  id            String  @id @default(auto()) @map("_id") @db.ObjectId
   /// Public license id used in links (/license/ABC12345678).
-  uuid            String    @unique
-  artistId        String?   @db.ObjectId
-  artist          Artist?   @relation(fields: [artistId], references: [id])
+  uuid          String  @unique
+  artistId      String? @db.ObjectId
+  artist        Artist? @relation(fields: [artistId], references: [id])
   /// "fan #N of artist". Legacy rows have none until migrated.
-  licenseNumber   Int?
+  licenseNumber Int?
 
   // Private: never returned by public procedures.
   email           String
@@ -58,28 +112,35 @@ model Fan {
   termsAcceptedAt DateTime?
   marketingOptIn  Boolean   @default(false)
   marketingAt     DateTime?
+  /// Separate consent: share name and email with the artist's team (claimed artists only).
+  artistOptIn     Boolean   @default(false)
+  artistOptInAt   DateTime?
   editTokenHash   String?
 
   // Public
-  username        String
-  location        String
-  profilePicture  String
-  photoPath       String?
+  username       String
+  location       String
+  profilePicture String
+  photoPath      String?
   /// Legacy PNG data URL. New licenses store `signaturePath` (SVG path data).
-  signature       String?
-  signaturePath   String?
-  anthem          Anthem?
+  signature      String?
+  signaturePath  String?
+  anthem         Anthem?
   /// Flat copies of the anthem for groupBy on artist pages.
-  anthemId        String?
-  anthemName      String?
+  anthemId       String?
+  anthemName     String?
 
-  isPublic        Boolean   @default(false)
-  hidden          Boolean   @default(false)
-  hiddenReason    String?
-  reportCount     Int       @default(0)
+  isPublic     Boolean @default(false)
+  hidden       Boolean @default(false)
+  hiddenReason String?
+  reportCount  Int     @default(0)
 
-  timestamp       DateTime?
-  updatedAt       DateTime? @updatedAt
+  timestamp  DateTime?
+  updatedAt  DateTime?    @updatedAt
+  stubs      Stub[]
+  events     FanEvent[]
+  perkClaims PerkClaim[]
+  ListenLink ListenLink[]
 
   @@index([artistId, isPublic, hidden])
   @@index([email, artistId])
@@ -138,4 +199,285 @@ type Image {
   url    String
   height Int
   width  Int
+}
+
+/// A release page on the artist's FanSync: "notify me" before, listen links after.
+model Release {
+  id        String          @id @default(auto()) @map("_id") @db.ObjectId
+  artistId  String          @db.ObjectId
+  artist    Artist          @relation(fields: [artistId], references: [id])
+  slug      String
+  title     String
+  /// single | ep | album
+  kind      String          @default("single")
+  coverUrl  String?
+  coverPath String?
+  /// Midnight at the start of release day, in `timezone`.
+  releaseAt DateTime
+  timezone  String          @default("UTC")
+  upc       String?
+  spotifyId String?
+  links     ReleaseLink[]
+  /// Set when the release-day email has gone out, so it only goes once.
+  emailedAt DateTime?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  signups   ReleaseSignup[]
+  clicks    ReleaseClick[]
+
+  @@unique([artistId, slug])
+  @@index([releaseAt, emailedAt])
+}
+
+type ReleaseLink {
+  /// spotify | apple | deezer | tidal | bandcamp | youtube
+  service String
+  url     String
+}
+
+/// "Tell me when it's out." One per email per release.
+model ReleaseSignup {
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  releaseId  String    @db.ObjectId
+  release    Release   @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  email      String
+  /// Set when the email matches a license for this artist.
+  fanId      String?   @db.ObjectId
+  createdAt  DateTime  @default(now())
+  notifiedAt DateTime?
+
+  @@unique([releaseId, email])
+  @@index([releaseId, notifiedAt])
+}
+
+/// Listen-link clicks per service, counted by the redirect.
+model ReleaseClick {
+  id        String  @id @default(auto()) @map("_id") @db.ObjectId
+  releaseId String  @db.ObjectId
+  release   Release @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  service   String
+  count     Int     @default(0)
+
+  @@unique([releaseId, service])
+}
+
+/// A past show, copied from setlist.fm. Fans claim the ones they went to.
+model Show {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  artistId  String   @db.ObjectId
+  artist    Artist   @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  setlistId String   @unique
+  date      DateTime
+  venue     String
+  city      String
+  country   String?
+  /// Song names in the order played. Empty when setlist.fm has no setlist yet.
+  songs     String[]
+  url       String?
+  stubCount Int      @default(0)
+  syncedAt  DateTime @default(now())
+  stubs     Stub[]
+
+  @@index([artistId, date])
+}
+
+/// "I was there": a fan's claim to a show. Self-reported until a door check-in verifies it.
+model Stub {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  showId    String   @db.ObjectId
+  show      Show     @relation(fields: [showId], references: [id], onDelete: Cascade)
+  fanId     String   @db.ObjectId
+  fan       Fan      @relation(fields: [fanId], references: [id], onDelete: Cascade)
+  artistId  String   @db.ObjectId
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@unique([showId, fanId])
+  @@index([fanId])
+  @@index([artistId])
+}
+
+/// Unreleased music shared privately: a track or a set of tracks.
+model Listen {
+  id        String        @id @default(auto()) @map("_id") @db.ObjectId
+  artistId  String        @db.ObjectId
+  artist    Artist        @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  title     String
+  note      String?
+  /// "Early listen" for fans: licensed fans can play it from their manage link.
+  fanMode   Boolean       @default(false)
+  /// Narrows an early listen to these Inner Circle tiers. Empty: every license holder.
+  tierIds   String[]      @db.ObjectId
+  createdAt DateTime      @default(now())
+  tracks    ListenTrack[]
+  links     ListenLink[]
+
+  @@index([artistId])
+}
+
+/// What a listener plays. Link first: a private SoundCloud, unlisted YouTube or
+/// Dropbox link the artist already has, revealed only through a valid listen
+/// link. Or an upload: an audio file in the private Blob store, streamed
+/// through short-lived presigned URLs and never public.
+model ListenTrack {
+  id          String       @id @default(auto()) @map("_id") @db.ObjectId
+  listenId    String       @db.ObjectId
+  listen      Listen       @relation(fields: [listenId], references: [id], onDelete: Cascade)
+  title       String
+  /// link | upload
+  kind        String       @default("upload")
+  /// kind link: the artist's URL, its service, and a player URL if it has one.
+  url         String?
+  provider    String?
+  embedUrl    String?
+  /// kind upload: where it sits in the private store.
+  pathname    String?
+  contentType String?
+  size        Int?
+  durationSec Float?
+  position    Int          @default(0)
+  createdAt   DateTime     @default(now())
+  plays       ListenPlay[]
+
+  @@index([listenId])
+}
+
+/// Press, curators, collaborators. Kept apart from fans: never in a fan export.
+model Contact {
+  id        String       @id @default(auto()) @map("_id") @db.ObjectId
+  artistId  String       @db.ObjectId
+  artist    Artist       @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  name      String
+  /// Lowercase.
+  email     String
+  /// press | curator | collaborator | other
+  kind      String       @default("press")
+  outlet    String?
+  createdAt DateTime     @default(now())
+  links     ListenLink[]
+
+  @@unique([artistId, email])
+}
+
+/// One recipient's link. The URL is `/l/<id>.<HMAC(id)>`, so it can be copied again
+/// later without storing a secret, and revoking it is a field.
+model ListenLink {
+  id            String       @id @default(auto()) @map("_id") @db.ObjectId
+  listenId      String       @db.ObjectId
+  listen        Listen       @relation(fields: [listenId], references: [id], onDelete: Cascade)
+  artistId      String       @db.ObjectId
+  /// For industry links.
+  contactId     String?      @db.ObjectId
+  contact       Contact?     @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  /// For a fan's early listen. One per fan per listen, made on first play.
+  fanId         String?      @db.ObjectId
+  fan           Fan?         @relation(fields: [fanId], references: [id], onDelete: Cascade)
+  label         String
+  expiresAt     DateTime?
+  playLimit     Int?
+  plays         Int          @default(0)
+  revokedAt     DateTime?
+  firstOpenedAt DateTime?
+  lastOpenedAt  DateTime?
+  emailedAt     DateTime?
+  createdAt     DateTime     @default(now())
+  log           ListenPlay[]
+
+  @@index([listenId])
+  @@index([fanId])
+}
+
+/// One play of one track through one link: how far they got, and when.
+model ListenPlay {
+  id          String      @id @default(auto()) @map("_id") @db.ObjectId
+  linkId      String      @db.ObjectId
+  link        ListenLink  @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  trackId     String      @db.ObjectId
+  track       ListenTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  startedAt   DateTime    @default(now())
+  lastAt      DateTime    @default(now())
+  furthestSec Float       @default(0)
+  durationSec Float?
+
+  @@index([linkId])
+  @@index([trackId])
+}
+
+// ---- Inner Circle ----
+
+/// One rule of a tier: at least `min` of a metric from the fan's history.
+type TierRule {
+  /// shows | presaves | listens | licenseDays
+  metric String
+  min    Int
+}
+
+/// A membership level an artist defines from fan history. Free: you're in
+/// when your history meets the rules. Worked out live, never stored per fan.
+model Tier {
+  id          String     @id @default(auto()) @map("_id") @db.ObjectId
+  artistId    String     @db.ObjectId
+  artist      Artist     @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  /// any: one rule is enough. all: every rule.
+  match       String     @default("any")
+  rules       TierRule[]
+  position    Int        @default(0)
+  createdAt   DateTime   @default(now())
+
+  @@index([artistId])
+}
+
+/// Something members unlock: a presale code or a drop (a link to a download,
+/// merch, a voice note). Revealed only on the fan's private manage page.
+model Perk {
+  id          String      @id @default(auto()) @map("_id") @db.ObjectId
+  artistId    String      @db.ObjectId
+  artist      Artist      @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  /// Members of any of these tiers get it.
+  tierIds     String[]    @db.ObjectId
+  /// presale | drop
+  kind        String
+  title       String
+  description String?
+  /// presale: one code everyone shares. Leave empty to hand out `codes` instead.
+  code        String?
+  /// drop: where it lives.
+  url         String?
+  /// Hidden until then; members are emailed when it opens.
+  availableAt DateTime?
+  endsAt      DateTime?
+  notifiedAt  DateTime?
+  createdAt   DateTime    @default(now())
+  codes       PerkCode[]
+  claims      PerkClaim[]
+
+  @@index([artistId])
+}
+
+/// One unique presale code from an uploaded list. Assigned to a fan on claim.
+model PerkCode {
+  id     String  @id @default(auto()) @map("_id") @db.ObjectId
+  perkId String  @db.ObjectId
+  perk   Perk    @relation(fields: [perkId], references: [id], onDelete: Cascade)
+  code   String
+  fanId  String? @db.ObjectId
+
+  @@unique([perkId, code])
+  @@index([perkId, fanId])
+}
+
+/// A fan opened a perk. One per fan per perk; holds their code if unique.
+model PerkClaim {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  perkId    String   @db.ObjectId
+  perk      Perk     @relation(fields: [perkId], references: [id], onDelete: Cascade)
+  fanId     String   @db.ObjectId
+  fan       Fan      @relation(fields: [fanId], references: [id], onDelete: Cascade)
+  artistId  String   @db.ObjectId
+  code      String?
+  createdAt DateTime @default(now())
+
+  @@unique([perkId, fanId])
 }

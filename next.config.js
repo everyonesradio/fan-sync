@@ -5,12 +5,6 @@ const nextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "i.scdn.co", pathname: "**" },
       { protocol: "https", hostname: "*.public.blob.vercel-storage.com" },
-      // Legacy photos until `npm run migrate:legacy` copies them to Blob.
-      {
-        protocol: "https",
-        hostname: "firebasestorage.googleapis.com",
-        pathname: "**",
-      },
     ],
   },
   // Share images read bundled fonts from disk at runtime.
@@ -37,6 +31,16 @@ const nextConfig = {
             key: "Permissions-Policy",
             value: "camera=(self), microphone=(), geolocation=()",
           },
+        ],
+      },
+      {
+        // Private listen links: the key in the URL is the access, so keep it
+        // out of referrers, search engines and shared caches.
+        source: "/l/:key",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "private, no-store" },
         ],
       },
     ];

@@ -190,6 +190,7 @@ export const Builder = ({ artist, demoCatalog }: Props) => {
           anthem: { id: state.anthem!.id },
           acceptTerms: true,
           marketingOptIn: state.marketingOptIn,
+          artistOptIn: artist.claimed && state.artistOptIn,
           isPublic: state.isPublic,
           bot: {
             honeypot: state.honeypot,
@@ -444,6 +445,7 @@ export const Builder = ({ artist, demoCatalog }: Props) => {
                   state={state}
                   set={set}
                   artistName={artist.name}
+                  artistClaimed={artist.claimed}
                   turnstile={
                     SITE_KEY && !demo ? (
                       <Turnstile

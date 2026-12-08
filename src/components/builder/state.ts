@@ -43,6 +43,7 @@ export type BuilderState = {
   birthDate: string;
   acceptTerms: boolean;
   marketingOptIn: boolean;
+  artistOptIn: boolean;
   isPublic: boolean;
   honeypot: string;
   startedAt: number;
@@ -60,6 +61,7 @@ export const initialState = (): BuilderState => ({
   birthDate: "",
   acceptTerms: false,
   marketingOptIn: false,
+  artistOptIn: false,
   isPublic: false,
   honeypot: "",
   startedAt: Date.now(),

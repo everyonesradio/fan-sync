@@ -314,6 +314,16 @@ export const licensesRouter = createTRPCRouter({
       await deletePhoto(fan.profilePicture, fan.photoPath);
       await ctx.prisma.report.deleteMany({ where: { fanUuid: fan.uuid } });
       await ctx.prisma.fanEvent.deleteMany({ where: { fanId: fan.id } });
+      const stubs = await ctx.prisma.stub.findMany({
+        where: { fanId: fan.id },
+      });
+      for (const s of stubs) {
+        await ctx.prisma.show.update({
+          where: { id: s.showId },
+          data: { stubCount: { decrement: 1 } },
+        });
+      }
+      await ctx.prisma.stub.deleteMany({ where: { fanId: fan.id } });
       await ctx.prisma.fan.delete({ where: { id: fan.id } });
       return { ok: true };
     }),

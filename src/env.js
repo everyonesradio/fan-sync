@@ -39,6 +39,9 @@ export const env = createEnv({
     // Optional Cloudflare Turnstile. When unset, create relies on honeypot + timing + rate limits.
     TURNSTILE_SECRET_KEY: z.string().optional(),
 
+    // setlist.fm API key for Shows (past shows fans add to their license). Optional: without it, there are no shows to add.
+    SETLISTFM_API_KEY: z.string().optional(),
+
     // Order of preview sources: spotify,deezer,itunes. Deezer is off by default (see docs/previews.md).
     PREVIEW_PROVIDERS: z.string().default("spotify"),
   },
@@ -68,6 +71,7 @@ export const env = createEnv({
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
 
     PREVIEW_PROVIDERS: process.env.PREVIEW_PROVIDERS,
+    SETLISTFM_API_KEY: process.env.SETLISTFM_API_KEY,
 
     NEXT_PUBLIC_BASE_URL: process.env.NEXT_PUBLIC_BASE_URL,
   },

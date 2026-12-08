@@ -120,6 +120,7 @@ export const EXPORT_HEADER = [
   "anthem",
   "opted_in_at",
   "licensed_at",
+  "shows_attended",
   "history",
 ];
 
@@ -134,6 +135,12 @@ export async function exportFansCsv(db: Db, artist: Artist) {
     orderBy: { createdAt: "asc" },
     select: { fanId: true, label: true },
   });
+  const stubs = await db.stub.findMany({
+    where: { artistId: artist.id, fanId: { in: fans.map((f) => f.id) } },
+    select: { fanId: true },
+  });
+  const shows = new Map<string, number>();
+  for (const s of stubs) shows.set(s.fanId, (shows.get(s.fanId) ?? 0) + 1);
   const history = new Map<string, string[]>();
   for (const e of events) {
     history.set(e.fanId, [...(history.get(e.fanId) ?? []), e.label]);
@@ -150,6 +157,7 @@ export async function exportFansCsv(db: Db, artist: Artist) {
       f.anthemName,
       f.artistOptInAt,
       f.timestamp,
+      shows.get(f.id) ?? 0,
       (history.get(f.id) ?? []).join("; "),
     ])
   );

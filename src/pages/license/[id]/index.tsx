@@ -10,6 +10,7 @@ import { ReleaseStrip } from "@/components/ReleaseStrip";
 import { ReportButton } from "@/components/ReportButton";
 import { ShareSheet } from "@/components/ShareSheet";
 import { Page } from "@/components/shell/Layout";
+import { StubWall } from "@/components/StubWall";
 import { useFlatMode } from "@/hooks/useFlatMode";
 import { formatLicenseNumber } from "@/lib/slug";
 import { publicLicense, type PublicLicense } from "@/server/services/licenses";
@@ -129,6 +130,11 @@ const LicensePage = ({
               </Link>
             )}
           </div>
+          <StubWall
+            licenseId={license.id}
+            theme={artist.theme}
+            className='mt-12'
+          />
           <ReleaseStrip
             artistSlug={artist.slug}
             title={`New from ${artist.name}`}

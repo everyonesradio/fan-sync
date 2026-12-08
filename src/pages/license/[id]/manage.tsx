@@ -8,6 +8,7 @@ import { Download, Loader2, Trash2 } from "lucide-react";
 
 // ** Custom Components, Hooks, Utils, etc.
 import { fromLicense, LicenseCard } from "@/components/license";
+import { ShowPicker } from "@/components/license/ShowPicker";
 import Meta from "@/components/Meta";
 import { Page } from "@/components/shell/Layout";
 import { formatLicenseNumber } from "@/lib/slug";
@@ -181,6 +182,12 @@ const Manage = () => {
                   </button>
                 ))}
               </section>
+
+              <ShowPicker
+                id={id!}
+                token={token!}
+                artistName={l.artist?.name ?? "the artist"}
+              />
 
               {!!history.data?.length && (
                 <section>

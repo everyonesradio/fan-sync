@@ -55,7 +55,7 @@ const privacy: LegalDoc = {
         "Send occasional emails from FanSync and Everyone about the artist and FanSync, only if you opt in.",
         "If you ask to hear when a release is out, store your email for that release and send you one email on release day. If you have a license with that artist, the sign-up shows in your history. Each release email has its own unsubscribe link.",
         "Count clicks on release listen links per streaming service. We don't record who clicked.",
-        "If you mark shows you went to, show them as stubs on your license and add them to your history. Show dates, venues and setlists come from setlist.fm.",
+        "If you mark shows you went to, show them on your license and add them to your history. Show dates, venues and setlists come from setlist.fm.",
       ],
     },
     {
@@ -70,7 +70,7 @@ const privacy: LegalDoc = {
       id: "who-sees-what",
       heading: "Who sees what",
       body: [
-        "Your public license link, and explore if you opt in, show only your username, photo, city, anthem, artist, license number and signature, plus the shows you've said you went to (Stubs), if you add any.",
+        "Your public license link, and explore if you opt in, show only your username, photo, city, anthem, artist, license number and signature, plus the shows you've said you went to, if you add any.",
         "We never show your email, date of birth or full name publicly.",
         "Once an artist has claimed their page, you can let their team contact you. Only if you turn that on, on the license form or later from your manage link, do we share your name, email, username, city and FanSync history with that artist's team, who can see it in their dashboard and export it. You can turn it off at any time; that stops new exports but can't recall copies the artist already downloaded.",
         "An artist's team always sees licenses for their page without contact details: license number, username, city, anthem and history.",

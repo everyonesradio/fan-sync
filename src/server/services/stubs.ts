@@ -1,9 +1,8 @@
 // ** Third-Party Imports
 import type { Artist, PrismaClient, Show } from "@prisma/client";
-
-// ** Custom Components, Hooks, Utils, etc.
 import { metric } from "@vercel/functions";
 
+// ** Custom Components, Hooks, Utils, etc.
 import { recordEvent } from "@/server/services/history";
 import { setlistfm } from "@/server/setlistfm/client";
 

@@ -13,7 +13,7 @@ type StubData = RouterOutputs["stubs"]["forLicense"]["stubs"][number];
 const day = (iso: string, opts: Intl.DateTimeFormatOptions) =>
   new Date(iso).toLocaleDateString(undefined, { timeZone: "UTC", ...opts });
 
-/** One ticket stub, printed in the artist's colors. */
+/** One show, printed as a ticket in the artist's colors. */
 export const Stub = ({ stub, theme }: { stub: StubData; theme: Theme }) => (
   <div
     className='relative flex overflow-hidden rounded-xl'
@@ -33,7 +33,7 @@ export const Stub = ({ stub, theme }: { stub: StubData; theme: Theme }) => (
         {day(stub.date, { year: "numeric" })}
       </span>
     </div>
-    {/* Perforation between the tear-off and the stub. */}
+    {/* Perforation between the date and the venue. */}
     <div
       aria-hidden
       className='w-0 border-l-2 border-dashed opacity-40'
@@ -59,7 +59,7 @@ export const Stub = ({ stub, theme }: { stub: StubData; theme: Theme }) => (
   </div>
 );
 
-/** Stubs on a license. Renders nothing until the fan claims a show. */
+/** Shows on a license. Renders nothing until the fan adds a show. */
 export const StubWall = ({
   licenseId,
   theme,
@@ -74,10 +74,10 @@ export const StubWall = ({
   const { stats, stubs } = q.data;
   return (
     <section className={className}>
-      <h2 className='type-display text-3xl'>Stubs</h2>
+      <h2 className='type-display text-3xl'>Shows</h2>
       <dl className='mt-3 flex flex-wrap gap-x-6 gap-y-1 font-mono text-sm'>
         <div className='flex gap-2'>
-          <dt className='text-ash'>Shows</dt>
+          <dt className='text-ash'>Been to</dt>
           <dd>{stats.count}</dd>
         </div>
         {stats.first && (

@@ -3,9 +3,17 @@ import React, { useState } from "react";
 
 // ** Third-Party Imports
 import { upload } from "@vercel/blob/client";
-import { ArrowLeft, Copy, Loader2, Plus, Upload } from "lucide-react";
+import {
+  ArrowLeft,
+  Copy,
+  ExternalLink,
+  Loader2,
+  Plus,
+  Upload,
+} from "lucide-react";
 
 // ** Custom Components, Hooks, Utils, etc.
+import { parseMusicLink } from "@/lib/music-links";
 import { api, type RouterOutputs } from "@/utils/trpc";
 
 import { Empty, Spinner } from "./Shell";
@@ -207,7 +215,7 @@ const ListenDetail = ({
         className='text-sm text-ash hover:text-signal'
         disabled={remove.isPending}
         onClick={() => {
-          if (confirm("Delete this listen, its audio and every link to it?"))
+          if (confirm("Delete this listen, its music and every link to it?"))
             remove.mutate({ artistSlug: slug, id });
         }}
       >
@@ -261,7 +269,7 @@ const Tracks = ({
 
   return (
     <section>
-      <p className='type-label text-ash'>Tracks</p>
+      <p className='type-label text-ash'>Music</p>
       <ul className='panel mt-3 divide-y divide-graphite'>
         {detail.tracks.map((t, i) => (
           <li key={t.id} className='flex items-center gap-3 p-3 text-sm'>
@@ -269,8 +277,20 @@ const Tracks = ({
             <span className='min-w-0 flex-1 truncate font-semibold'>
               {t.title}
             </span>
-            <span className='font-mono text-ash'>
-              {(t.size / 1024 / 1024).toFixed(1)} MB
+            <span className='shrink-0 font-mono text-ash'>
+              {t.kind === "link" && t.url ? (
+                <a
+                  href={t.url}
+                  target='_blank'
+                  rel='noreferrer'
+                  className='inline-flex items-center gap-1 hover:text-bone'
+                >
+                  {t.provider}
+                  <ExternalLink className='h-3 w-3' />
+                </a>
+              ) : t.size != null ? (
+                `${(t.size / 1024 / 1024).toFixed(1)} MB`
+              ) : null}
             </span>
             <button
               type='button'
@@ -282,31 +302,124 @@ const Tracks = ({
           </li>
         ))}
         {!detail.tracks.length && (
-          <li className='p-4 text-ash'>No tracks yet.</li>
+          <li className='p-4 text-ash'>
+            Nothing to play yet. Add a link to your music below.
+          </li>
         )}
       </ul>
-      <label className='btn-ghost mt-3 cursor-pointer'>
-        {busy ? (
-          <Loader2 className='h-4 w-4 animate-spin' />
-        ) : (
-          <Upload className='h-4 w-4' />
-        )}
-        {busy ? `Uploading ${busy}` : "Upload audio"}
+
+      <AddLink slug={slug} detail={detail} onChange={onChange} />
+
+      <div className='mt-5 border-t border-graphite pt-4'>
+        <p className='text-sm text-ash'>
+          No link? Upload the audio instead. MP3, WAV, FLAC, AAC or M4A, up to
+          200 MB each, stored privately and streamed through URLs that expire.
+        </p>
+        <label className='btn-ghost mt-3 cursor-pointer'>
+          {busy ? (
+            <Loader2 className='h-4 w-4 animate-spin' />
+          ) : (
+            <Upload className='h-4 w-4' />
+          )}
+          {busy ? `Uploading ${busy}` : "Upload audio"}
+          <input
+            type='file'
+            accept='audio/*'
+            multiple
+            className='sr-only'
+            disabled={!!busy}
+            onChange={(e) => void onFiles(e.target.files)}
+          />
+        </label>
+        {error && <p className='mt-2 text-sm text-signal'>{error}</p>}
+      </div>
+    </section>
+  );
+};
+
+/** Paste a link: the main way to add music to a private listen. */
+const AddLink = ({
+  slug,
+  detail,
+  onChange,
+}: {
+  slug: string;
+  detail: Detail;
+  onChange: () => void;
+}) => {
+  const [url, setUrl] = useState("");
+  const [title, setTitle] = useState("");
+  const add = api.listens.addLink.useMutation({
+    onSuccess: () => {
+      setUrl("");
+      setTitle("");
+      onChange();
+    },
+  });
+  const parsed = url.trim() ? parseMusicLink(url) : null;
+  const fallbackTitle = detail.tracks.length ? "" : detail.title;
+
+  return (
+    <form
+      className='mt-4 space-y-3'
+      onSubmit={(e) => {
+        e.preventDefault();
+        add.mutate({
+          artistSlug: slug,
+          listenId: detail.id,
+          url,
+          title: title.trim() || fallbackTitle,
+        });
+      }}
+    >
+      <label className='block'>
+        <span className='text-sm text-ash'>Link to the music</span>
         <input
-          type='file'
-          accept='audio/*'
-          multiple
-          className='sr-only'
-          disabled={!!busy}
-          onChange={(e) => void onFiles(e.target.files)}
+          className='field mt-1 h-11'
+          type='url'
+          inputMode='url'
+          placeholder='https://soundcloud.com/you/track/s-AbC123'
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          required
         />
       </label>
-      <p className='mt-2 text-sm text-ash'>
-        MP3, WAV, FLAC, AAC or M4A, up to 200 MB each. Stored privately; never a
-        public URL.
+      {url.trim() && (
+        <p className='font-mono text-xs text-ash'>
+          {!parsed
+            ? "Paste a full link that starts with https://"
+            : parsed.embedUrl
+              ? `${parsed.provider} · plays right on the listen page`
+              : `${parsed.provider} · opens in a new tab after they press play`}
+        </p>
+      )}
+      <label className='block'>
+        <span className='text-sm text-ash'>Title</span>
+        <input
+          className='field mt-1 h-11'
+          placeholder={fallbackTitle || "Track or project name"}
+          value={title}
+          maxLength={120}
+          onChange={(e) => setTitle(e.target.value)}
+          required={!fallbackTitle}
+        />
+      </label>
+      {add.error && <p className='text-sm text-signal'>{add.error.message}</p>}
+      <button className='btn-primary' disabled={add.isPending || !parsed}>
+        {add.isPending ? (
+          <Loader2 className='h-4 w-4 animate-spin' />
+        ) : (
+          <Plus className='h-4 w-4' />
+        )}
+        Add link
+      </button>
+      <p className='text-sm text-ash'>
+        Private SoundCloud, unlisted YouTube, Spotify, Google Drive or Dropbox
+        all work. Each listener only gets the link after their own listen link
+        checks out, but once they have it, it&apos;s as private as that service
+        makes it. For music that must not travel, upload the audio.
       </p>
-      {error && <p className='mt-2 text-sm text-signal'>{error}</p>}
-    </section>
+    </form>
   );
 };
 
@@ -378,10 +491,13 @@ const Links = ({
                     <div className='flex justify-between gap-3'>
                       <span className='truncate'>{t.title}</span>
                       <span className='font-mono text-xs text-ash'>
-                        {t.plays} {t.plays === 1 ? "play" : "plays"} ·{" "}
-                        {t.percent != null
-                          ? `${t.percent}%`
-                          : `${t.furthestSec}s`}
+                        {t.kind === "link"
+                          ? `opened ${t.plays}×`
+                          : `${t.plays} ${t.plays === 1 ? "play" : "plays"} · ${
+                              t.percent != null
+                                ? `${t.percent}%`
+                                : `${t.furthestSec}s`
+                            }`}
                       </span>
                     </div>
                     <div className='mt-1 h-1.5 rounded-full bg-graphite'>
@@ -556,7 +672,7 @@ const Links = ({
         </button>
         {!detail.tracks.length && (
           <p className='text-sm text-ash sm:col-span-2'>
-            Upload a track first.
+            Add a link or upload a track first.
           </p>
         )}
       </form>

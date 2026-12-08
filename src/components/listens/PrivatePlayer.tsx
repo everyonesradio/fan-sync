@@ -2,12 +2,24 @@
 import React, { useEffect, useRef, useState } from "react";
 
 // ** Third-Party Imports
-import { Loader2, Pause, Play } from "lucide-react";
+import { ExternalLink, Loader2, Pause, Play } from "lucide-react";
 
 // ** Custom Components, Hooks, Utils, etc.
 import { cn } from "@lib/utils";
 
-type Track = { id: string; title: string; durationSec: number | null };
+type Track = {
+  id: string;
+  title: string;
+  kind: "link" | "upload";
+  provider: string | null;
+  durationSec: number | null;
+};
+type Started = {
+  playId: string;
+  kind: "link" | "upload";
+  url: string;
+  embedUrl: string | null;
+};
 
 const clock = (s: number | null) => {
   if (s == null || !isFinite(s)) return "–:––";
@@ -16,9 +28,10 @@ const clock = (s: number | null) => {
 };
 
 /**
- * Streams private tracks. Each play asks the server for a fresh short-lived
- * URL (which spends a play on limited links) and reports how far the listener
- * got. No download control; the audio element isn't exposed.
+ * Plays a private listen. Each press asks the server first (which spends a
+ * play on limited links). A shared link then plays in the service's own
+ * player, or opens in a new tab; an upload streams from a short-lived URL
+ * and reports how far the listener got. No download control.
  */
 export const PrivatePlayer = ({
   tracks,
@@ -28,7 +41,7 @@ export const PrivatePlayer = ({
 }: {
   tracks: Track[];
   accent: string;
-  start: (trackId: string) => Promise<{ playId: string; url: string }>;
+  start: (trackId: string) => Promise<Started>;
   report: (playId: string, sec: number, duration: number | null) => void;
 }) => {
   const audio = useRef<HTMLAudioElement>(null);
@@ -41,6 +54,8 @@ export const PrivatePlayer = ({
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Links the listener has unlocked this visit, so a second look is free. */
+  const [opened, setOpened] = useState<Record<string, Started>>({});
   const lastReport = useRef(0);
 
   const flush = () => {
@@ -61,7 +76,23 @@ export const PrivatePlayer = ({
     return () => document.removeEventListener("visibilitychange", onHide);
   });
 
+  const openLink = async (t: Track) => {
+    if (opened[t.id]) return;
+    audio.current?.pause();
+    setError(null);
+    setLoading(t.id);
+    try {
+      const r = await start(t.id);
+      setOpened((o) => ({ ...o, [t.id]: r }));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLoading(null);
+    }
+  };
+
   const toggle = async (t: Track) => {
+    if (t.kind === "link") return openLink(t);
     const a = audio.current;
     if (!a) return;
     if (current?.trackId === t.id) {
@@ -115,6 +146,7 @@ export const PrivatePlayer = ({
         {tracks.map((t, i) => {
           const active = current?.trackId === t.id;
           const total = active ? duration : t.durationSec;
+          const link = opened[t.id];
           return (
             <li key={t.id} className='p-3'>
               <div className='flex items-center gap-3'>
@@ -126,7 +158,7 @@ export const PrivatePlayer = ({
                     active && playing ? `Pause ${t.title}` : `Play ${t.title}`
                   }
                   onClick={() => void toggle(t)}
-                  disabled={!!loading}
+                  disabled={!!loading || !!link}
                 >
                   {loading === t.id ? (
                     <Loader2 className='h-5 w-5 animate-spin' />
@@ -146,10 +178,39 @@ export const PrivatePlayer = ({
                   {t.title}
                 </span>
                 <span className='font-mono text-xs text-ash'>
-                  {active ? `${clock(time)} / ` : ""}
-                  {clock(total)}
+                  {t.kind === "link"
+                    ? t.provider
+                    : `${active ? `${clock(time)} / ` : ""}${clock(total)}`}
                 </span>
               </div>
+              {link?.embedUrl && (
+                <iframe
+                  src={link.embedUrl}
+                  title={t.title}
+                  className='mt-3 w-full rounded-lg border-0'
+                  height={link.embedUrl.includes("youtube") ? 220 : 152}
+                  allow='autoplay; encrypted-media; fullscreen'
+                  // Origin only: the listen key in our URL stays with us.
+                  referrerPolicy='strict-origin'
+                  loading='lazy'
+                />
+              )}
+              {link && (
+                <a
+                  href={link.url}
+                  target='_blank'
+                  rel='noreferrer'
+                  className={cn(
+                    "mt-3 inline-flex items-center gap-1.5 text-sm",
+                    link.embedUrl ? "text-ash hover:text-bone" : "btn-ghost"
+                  )}
+                >
+                  {link.embedUrl
+                    ? `Open in ${t.provider}`
+                    : `Listen on ${t.provider}`}
+                  <ExternalLink className='h-3.5 w-3.5' />
+                </a>
+              )}
               {active && (
                 <input
                   type='range'

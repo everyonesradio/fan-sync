@@ -6,6 +6,7 @@ import { z } from "zod";
 // ** Custom Components, Hooks, Utils, etc.
 import { env } from "@/env";
 import { HOUSE_THEME } from "@/lib/color";
+import { parseMusicLink } from "@/lib/music-links";
 import {
   ListenInviteEmail,
   listenInviteSubject,
@@ -83,14 +84,31 @@ async function fanByToken(db: PrismaClient, id: string, token: string) {
   return { ...fan, artistId: fan.artistId };
 }
 
+/** What a listener sees before playing. Never the URL: that costs a play. */
 const publicTrack = (t: {
   id: string;
   title: string;
+  kind: string;
+  provider: string | null;
   durationSec: number | null;
 }) => ({
   id: t.id,
   title: t.title,
+  kind: t.kind === "link" ? ("link" as const) : ("upload" as const),
+  provider: t.provider,
   durationSec: t.durationSec,
+});
+
+const played = (r: {
+  playId: string;
+  kind: "link" | "upload";
+  url: string;
+  embedUrl: string | null;
+}) => ({
+  playId: r.playId,
+  kind: r.kind,
+  url: r.url,
+  embedUrl: r.embedUrl,
 });
 
 export const listensRouter = createTRPCRouter({
@@ -141,7 +159,7 @@ export const listensRouter = createTRPCRouter({
             message: stateMessage[r.state],
           });
         }
-        return { playId: r.playId, url: r.url };
+        return played(r);
       } catch (error) {
         throw unavailable(error);
       }
@@ -215,14 +233,14 @@ export const listensRouter = createTRPCRouter({
           },
         }));
       try {
-        const r = await startPlay(ctx.prisma, link, track);
+        const r = await startPlay(ctx.prisma, link, track, listen);
         if (!r.ok) {
           throw new TRPCError({
             code: "FORBIDDEN",
             message: stateMessage[r.state],
           });
         }
-        return { playId: r.playId, url: r.url };
+        return played(r);
       } catch (error) {
         throw unavailable(error);
       }
@@ -328,7 +346,7 @@ export const listensRouter = createTRPCRouter({
         include: { tracks: true },
       });
       if (!listen) throw new TRPCError({ code: "NOT_FOUND" });
-      await deleteTracks(listen.tracks.map((t) => t.pathname));
+      await deleteTracks(listen.tracks);
       await ctx.prisma.listen.delete({ where: { id: listen.id } });
       return { ok: true };
     }),
@@ -360,6 +378,7 @@ export const listensRouter = createTRPCRouter({
         fanMode: listen.fanMode,
         tracks: listen.tracks.map((t) => ({
           ...publicTrack(t),
+          url: t.url,
           size: t.size,
           contentType: t.contentType,
         })),
@@ -381,6 +400,48 @@ export const listensRouter = createTRPCRouter({
           tracks: summarizeLog(listen.tracks, k.log),
         })),
       };
+    }),
+
+  /** The main way in: a link the artist already has (SoundCloud, Dropbox, …). */
+  addLink: ownerProcedure
+    .input(
+      z.object({
+        artistSlug,
+        listenId: objectId,
+        url: z.string().trim().min(8).max(2000),
+        title: z.string().trim().min(1).max(120),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const artist = await ownedArtist(
+        ctx.prisma,
+        ctx.viewer,
+        input.artistSlug
+      );
+      const listen = await ctx.prisma.listen.findFirst({
+        where: { id: input.listenId, artistId: artist.id },
+        include: { tracks: { select: { id: true } } },
+      });
+      if (!listen) throw new TRPCError({ code: "NOT_FOUND" });
+      const parsed = parseMusicLink(input.url);
+      if (!parsed) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Paste a full link that starts with https://",
+        });
+      }
+      const t = await ctx.prisma.listenTrack.create({
+        data: {
+          listenId: listen.id,
+          title: input.title,
+          kind: "link",
+          url: parsed.url,
+          provider: parsed.provider,
+          embedUrl: parsed.embedUrl,
+          position: listen.tracks.length,
+        },
+      });
+      return { id: t.id, provider: parsed.provider };
     }),
 
   /** After the browser uploads to the private store, register the track. */
@@ -420,6 +481,7 @@ export const listensRouter = createTRPCRouter({
         data: {
           listenId: listen.id,
           title: input.title,
+          kind: "upload",
           pathname: blob.pathname,
           contentType: blob.contentType,
           size: blob.size,
@@ -443,7 +505,7 @@ export const listensRouter = createTRPCRouter({
       });
       if (!track || track.listen.artistId !== artist.id)
         throw new TRPCError({ code: "NOT_FOUND" });
-      await deleteTracks([track.pathname]);
+      await deleteTracks([track]);
       await ctx.prisma.listenTrack.delete({ where: { id: track.id } });
       return { ok: true };
     }),

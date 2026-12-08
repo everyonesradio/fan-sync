@@ -310,19 +310,31 @@ model Listen {
   @@index([artistId])
 }
 
-/// An audio file in the private Blob store. Never public; played through presigned URLs.
+/// What a listener plays. Link first: a private SoundCloud, unlisted YouTube or
+/// Dropbox link the artist already has, revealed only through a valid listen
+/// link. Or an upload: an audio file in the private Blob store, streamed
+/// through short-lived presigned URLs and never public.
 model ListenTrack {
   id          String       @id @default(auto()) @map("_id") @db.ObjectId
   listenId    String       @db.ObjectId
   listen      Listen       @relation(fields: [listenId], references: [id], onDelete: Cascade)
   title       String
-  pathname    String       @unique
-  contentType String
-  size        Int
+  /// link | upload
+  kind        String       @default("upload")
+  /// kind link: the artist's URL, its service, and a player URL if it has one.
+  url         String?
+  provider    String?
+  embedUrl    String?
+  /// kind upload: where it sits in the private store.
+  pathname    String?
+  contentType String?
+  size        Int?
   durationSec Float?
   position    Int          @default(0)
   createdAt   DateTime     @default(now())
   plays       ListenPlay[]
+
+  @@index([listenId])
 }
 
 /// Press, curators, collaborators. Kept apart from fans: never in a fan export.

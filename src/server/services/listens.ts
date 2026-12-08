@@ -96,7 +96,9 @@ export async function presignTrack(pathname: string, now = Date.now()) {
   return presignedUrl;
 }
 
-export async function deleteTracks(pathnames: string[]) {
+/** Removes uploads from the private store. Link tracks have nothing to delete. */
+export async function deleteTracks(tracks: Pick<ListenTrack, "pathname">[]) {
+  const pathnames = tracks.flatMap((t) => (t.pathname ? [t.pathname] : []));
   if (!pathnames.length) return;
   try {
     await del(pathnames, { token: privateToken() });
@@ -105,19 +107,31 @@ export async function deleteTracks(pathnames: string[]) {
   }
 }
 
+/** Where the listener's browser goes for this track, once a play is spent. */
+async function playable(track: ListenTrack) {
+  if (track.kind === "link") {
+    if (!track.url) throw new Error(`link track ${track.id} has no url`);
+    return { url: track.url, embedUrl: track.embedUrl ?? null };
+  }
+  if (!track.pathname) throw new Error(`upload ${track.id} has no pathname`);
+  return { url: await presignTrack(track.pathname), embedUrl: null };
+}
+
 /**
  * Starts one play: checks the link, spends a play (atomically, so two tabs
- * can't both take the last one), logs it, and returns a short-lived URL.
+ * can't both take the last one), logs it, and returns where to play it: the
+ * artist's link, or a short-lived URL for an upload.
  */
 export async function startPlay(
   db: PrismaClient,
   link: ListenLink,
-  track: ListenTrack
+  track: ListenTrack,
+  listen?: Pick<Listen, "title">
 ) {
   const state = linkState(link);
   if (state !== "ok") return { ok: false as const, state };
   // Sign first: if storage is down, the listener keeps their play.
-  const url = await presignTrack(track.pathname);
+  const { url, embedUrl } = await playable(track);
   const now = new Date();
   const spent = await db.listenLink.updateMany({
     where: {
@@ -140,8 +154,21 @@ export async function startPlay(
       durationSec: track.durationSec,
     },
   });
-  metric("listens.play", 1, { audience: link.fanId ? "fan" : "industry" });
-  return { ok: true as const, playId: play.id, url };
+  metric("listens.play", 1, {
+    audience: link.fanId ? "fan" : "industry",
+    kind: track.kind,
+  });
+  // We can't see how far someone gets on another service, so opening counts.
+  if (track.kind === "link" && link.fanId && listen) {
+    await heardEarly(db, link, listen);
+  }
+  return {
+    ok: true as const,
+    playId: play.id,
+    kind: track.kind === "link" ? ("link" as const) : ("upload" as const),
+    url,
+    embedUrl,
+  };
 }
 
 /** How far did they get? Only ever moves forward. */
@@ -175,20 +202,27 @@ export async function recordProgress(
   // A fan who really listened (30s, or half a short track) gets it in their history.
   const total = duration ?? play.durationSec;
   const heard = furthest >= Math.min(30, (total ?? 60) / 2);
-  if (link.fanId && heard && listen) {
-    await recordEvent(db, {
-      fanId: link.fanId,
-      artistId: link.artistId,
-      type: "listen",
-      label: `Heard ${listen.title} early`,
-      refId: link.listenId,
-    });
-  }
+  if (heard && listen) await heardEarly(db, link, listen);
+}
+
+async function heardEarly(
+  db: PrismaClient,
+  link: Pick<ListenLink, "fanId" | "artistId" | "listenId">,
+  listen: Pick<Listen, "title">
+) {
+  if (!link.fanId) return;
+  await recordEvent(db, {
+    fanId: link.fanId,
+    artistId: link.artistId,
+    type: "listen",
+    label: `Heard ${listen.title} early`,
+    refId: link.listenId,
+  });
 }
 
 /** One link's log, per track: plays, furthest point, last heard. */
 export function summarizeLog(
-  tracks: Pick<ListenTrack, "id" | "title" | "durationSec">[],
+  tracks: Pick<ListenTrack, "id" | "title" | "durationSec" | "kind">[],
   log: {
     trackId: string;
     furthestSec: number;
@@ -209,6 +243,7 @@ export function summarizeLog(
     return {
       trackId: t.id,
       title: t.title,
+      kind: t.kind,
       plays: plays.length,
       furthestSec: Math.round(furthest),
       durationSec: duration ? Math.round(duration) : null,

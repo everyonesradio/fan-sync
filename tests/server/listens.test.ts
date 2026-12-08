@@ -65,6 +65,10 @@ const track = {
   id: ids.track,
   listenId: ids.listen,
   title: "Ginger (final)",
+  kind: "upload",
+  url: null,
+  provider: null,
+  embedUrl: null,
   pathname: `listens/${ids.listen}/ginger-abc.mp3`,
   contentType: "audio/mpeg",
   size: 1000,
@@ -193,6 +197,68 @@ describe("plays & progress", () => {
       furthestSec: 150,
       percent: 75,
       lastAt: "2027-01-02T00:00:00.000Z",
+    });
+  });
+});
+
+describe("link tracks", () => {
+  const linkTrack = {
+    ...track,
+    kind: "link",
+    url: "https://soundcloud.com/sgawd/ginger/s-AbC123",
+    provider: "SoundCloud",
+    embedUrl: "https://w.soundcloud.com/player/?url=x",
+    pathname: null,
+    contentType: null,
+    size: null,
+    durationSec: null,
+  };
+  const db = () => ({
+    listenLink: { updateMany: vi.fn(async () => ({ count: 1 })) },
+    listenPlay: { create: vi.fn(async () => ({ id: "p".repeat(24) })) },
+    fanEvent: { findFirst: vi.fn(async () => null), create: vi.fn() },
+  });
+
+  it("spends a play and hands over the artist's link, no storage needed", async () => {
+    const blob = (await import("@vercel/blob")) as unknown as {
+      issueSignedToken: ReturnType<typeof vi.fn>;
+    };
+    blob.issueSignedToken.mockClear();
+    const d = db();
+    const r = await startPlay(
+      d as never,
+      link({ playLimit: 1, plays: 0 }) as never,
+      linkTrack as never
+    );
+    expect(r).toEqual({
+      ok: true,
+      playId: "p".repeat(24),
+      kind: "link",
+      url: linkTrack.url,
+      embedUrl: linkTrack.embedUrl,
+    });
+    expect(blob.issueSignedToken).not.toHaveBeenCalled();
+    expect(d.fanEvent.create).not.toHaveBeenCalled(); // industry link
+    // Used up: the URL isn't handed over again.
+    expect(
+      await startPlay(
+        d as never,
+        link({ playLimit: 1, plays: 1 }) as never,
+        linkTrack as never
+      )
+    ).toEqual({ ok: false, state: "used_up" });
+  });
+
+  it("counts opening a link as hearing it for fans", async () => {
+    const d = db();
+    await startPlay(
+      d as never,
+      link({ fanId: "f".repeat(24) }) as never,
+      linkTrack as never,
+      { title: "Ginger" }
+    );
+    expect(d.fanEvent.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ label: "Heard Ginger early" }),
     });
   });
 });

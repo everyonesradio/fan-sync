@@ -2,6 +2,7 @@
 import { createCallerFactory, createTRPCRouter } from "@/server/api/trpc";
 
 import { artistsRouter } from "./routers/artists";
+import { circleRouter } from "./routers/circle";
 import { dashboardRouter } from "./routers/dashboard";
 import { exploreRouter, moderationRouter } from "./routers/explore";
 import { licensesRouter } from "./routers/licenses";
@@ -20,6 +21,7 @@ export const appRouter = createTRPCRouter({
   dashboard: dashboardRouter,
   licenses: licensesRouter,
   listens: listensRouter,
+  circle: circleRouter,
   releases: releasesRouter,
   stubs: stubsRouter,
   explore: exploreRouter,

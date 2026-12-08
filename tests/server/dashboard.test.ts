@@ -124,10 +124,29 @@ describe("workspace fan", () => {
         ]),
       },
       stub: { findMany: vi.fn(async () => []), deleteMany: vi.fn() },
+      tier: {
+        findMany: vi.fn(async () => [
+          {
+            id: "t1",
+            name: "Front Row",
+            match: "any",
+            rules: [{ metric: "shows", min: 1 }],
+          },
+          {
+            id: "t2",
+            name: "Day Ones",
+            match: "any",
+            rules: [{ metric: "licenseDays", min: 100000 }],
+          },
+        ]),
+      },
       fanEvent: {
         findMany: vi.fn(async () => [
           { fanId: baseFan.id, label: "Got their license" },
           { fanId: baseFan.id, label: "Went to a show" },
+        ]),
+        groupBy: vi.fn(async () => [
+          { fanId: baseFan.id, type: "show", _count: { _all: 1 } },
         ]),
       },
     };
@@ -139,6 +158,9 @@ describe("workspace fan", () => {
     );
     expect(csv.split("\r\n")[1]).toContain("ada@example.com");
     expect(csv).toContain("Got their license; Went to a show");
+    expect(csv.split("\r\n")[0]).toContain("tiers");
+    expect(csv).toContain(",Front Row,");
+    expect(csv).not.toContain("Day Ones");
   });
 });
 

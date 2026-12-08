@@ -13,6 +13,7 @@ import {
 } from "@/server/emails/listen-invite";
 import { rateLimit } from "@/server/security/rate-limit";
 import { verifyEditToken } from "@/server/security/tokens";
+import { fanStats, memberTierIds } from "@/server/services/circle";
 import { EmailService } from "@/server/services/email";
 import {
   deleteTracks,
@@ -85,6 +86,19 @@ async function fanByToken(db: PrismaClient, id: string, token: string) {
 }
 
 /** What a listener sees before playing. Never the URL: that costs a play. */
+/** An early listen with no tiers is for every license holder. */
+const inTiers = (listenTiers: string[], mine: string[]) =>
+  !listenTiers.length || listenTiers.some((t) => mine.includes(t));
+
+async function fanTiers(
+  db: PrismaClient,
+  fan: { id: string; timestamp: Date | null; artistId: string }
+) {
+  const tiers = await db.tier.findMany({ where: { artistId: fan.artistId } });
+  if (!tiers.length) return [];
+  return memberTierIds(tiers, await fanStats(db, fan, fan.artistId));
+}
+
 const publicTrack = (t: {
   id: string;
   title: string;
@@ -192,8 +206,9 @@ export const listensRouter = createTRPCRouter({
         include: { tracks: { orderBy: { position: "asc" } } },
         orderBy: { createdAt: "desc" },
       });
+      const mine = await fanTiers(ctx.prisma, fan);
       return listens
-        .filter((l) => l.tracks.length)
+        .filter((l) => l.tracks.length && inTiers(l.tierIds, mine))
         .map((l) => ({
           id: l.id,
           title: l.title,
@@ -220,6 +235,12 @@ export const listensRouter = createTRPCRouter({
       });
       const track = listen?.tracks.find((t) => t.id === input.trackId);
       if (!listen || !track) throw new TRPCError({ code: "NOT_FOUND" });
+      if (!inTiers(listen.tierIds, await fanTiers(ctx.prisma, fan))) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "This early listen is for another tier.",
+        });
+      }
       const link =
         (await ctx.prisma.listenLink.findFirst({
           where: { listenId: listen.id, fanId: fan.id },
@@ -306,6 +327,7 @@ export const listensRouter = createTRPCRouter({
         title: z.string().trim().min(1).max(120),
         note: z.string().trim().max(500).nullable(),
         fanMode: z.boolean(),
+        tierIds: z.array(objectId).max(10).default([]),
       })
     )
     .mutation(async ({ ctx, input }) => {
@@ -314,10 +336,19 @@ export const listensRouter = createTRPCRouter({
         ctx.viewer,
         input.artistSlug
       );
+      const tierIds = input.tierIds.length
+        ? (
+            await ctx.prisma.tier.findMany({
+              where: { artistId: artist.id, id: { in: input.tierIds } },
+              select: { id: true },
+            })
+          ).map((t) => t.id)
+        : [];
       const data = {
         title: input.title,
         note: input.note || null,
         fanMode: input.fanMode,
+        tierIds: input.fanMode ? tierIds : [],
       };
       if (input.id) {
         const r = await ctx.prisma.listen.updateMany({
@@ -376,6 +407,7 @@ export const listensRouter = createTRPCRouter({
         title: listen.title,
         note: listen.note,
         fanMode: listen.fanMode,
+        tierIds: listen.tierIds,
         tracks: listen.tracks.map((t) => ({
           ...publicTrack(t),
           url: t.url,

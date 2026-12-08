@@ -43,6 +43,8 @@ model Artist {
   shows           Show[]
   listens         Listen[]
   contacts        Contact[]
+  tiers           Tier[]
+  perks           Perk[]
 }
 
 /// Who can open an artist's dashboard. Added by email (on claim, or by a
@@ -137,6 +139,7 @@ model Fan {
   updatedAt  DateTime?    @updatedAt
   stubs      Stub[]
   events     FanEvent[]
+  perkClaims PerkClaim[]
   ListenLink ListenLink[]
 
   @@index([artistId, isPublic, hidden])
@@ -303,6 +306,8 @@ model Listen {
   note      String?
   /// "Early listen" for fans: licensed fans can play it from their manage link.
   fanMode   Boolean       @default(false)
+  /// Narrows an early listen to these Inner Circle tiers. Empty: every license holder.
+  tierIds   String[]      @db.ObjectId
   createdAt DateTime      @default(now())
   tracks    ListenTrack[]
   links     ListenLink[]
@@ -396,4 +401,83 @@ model ListenPlay {
 
   @@index([linkId])
   @@index([trackId])
+}
+
+// ---- Inner Circle ----
+
+/// One rule of a tier: at least `min` of a metric from the fan's history.
+type TierRule {
+  /// shows | presaves | listens | licenseDays
+  metric String
+  min    Int
+}
+
+/// A membership level an artist defines from fan history. Free: you're in
+/// when your history meets the rules. Worked out live, never stored per fan.
+model Tier {
+  id          String     @id @default(auto()) @map("_id") @db.ObjectId
+  artistId    String     @db.ObjectId
+  artist      Artist     @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  /// any: one rule is enough. all: every rule.
+  match       String     @default("any")
+  rules       TierRule[]
+  position    Int        @default(0)
+  createdAt   DateTime   @default(now())
+
+  @@index([artistId])
+}
+
+/// Something members unlock: a presale code or a drop (a link to a download,
+/// merch, a voice note). Revealed only on the fan's private manage page.
+model Perk {
+  id          String      @id @default(auto()) @map("_id") @db.ObjectId
+  artistId    String      @db.ObjectId
+  artist      Artist      @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  /// Members of any of these tiers get it.
+  tierIds     String[]    @db.ObjectId
+  /// presale | drop
+  kind        String
+  title       String
+  description String?
+  /// presale: one code everyone shares. Leave empty to hand out `codes` instead.
+  code        String?
+  /// drop: where it lives.
+  url         String?
+  /// Hidden until then; members are emailed when it opens.
+  availableAt DateTime?
+  endsAt      DateTime?
+  notifiedAt  DateTime?
+  createdAt   DateTime    @default(now())
+  codes       PerkCode[]
+  claims      PerkClaim[]
+
+  @@index([artistId])
+}
+
+/// One unique presale code from an uploaded list. Assigned to a fan on claim.
+model PerkCode {
+  id     String  @id @default(auto()) @map("_id") @db.ObjectId
+  perkId String  @db.ObjectId
+  perk   Perk    @relation(fields: [perkId], references: [id], onDelete: Cascade)
+  code   String
+  fanId  String? @db.ObjectId
+
+  @@unique([perkId, code])
+  @@index([perkId, fanId])
+}
+
+/// A fan opened a perk. One per fan per perk; holds their code if unique.
+model PerkClaim {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  perkId    String   @db.ObjectId
+  perk      Perk     @relation(fields: [perkId], references: [id], onDelete: Cascade)
+  fanId     String   @db.ObjectId
+  fan       Fan      @relation(fields: [fanId], references: [id], onDelete: Cascade)
+  artistId  String   @db.ObjectId
+  code      String?
+  createdAt DateTime @default(now())
+
+  @@unique([perkId, fanId])
 }

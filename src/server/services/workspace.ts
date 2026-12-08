@@ -3,8 +3,10 @@ import type { Artist, Fan, PrismaClient } from "@prisma/client";
 import { TRPCError } from "@trpc/server";
 
 // ** Custom Components, Hooks, Utils, etc.
+import { type FanStats, qualifies } from "@/lib/circle";
 import { toCsv } from "@/lib/csv";
 import type { Identity } from "@/server/auth/identity";
+import { artistStats } from "@/server/services/circle";
 
 type Db = PrismaClient;
 
@@ -121,6 +123,7 @@ export const EXPORT_HEADER = [
   "opted_in_at",
   "licensed_at",
   "shows_attended",
+  "tiers",
   "history",
 ];
 
@@ -139,6 +142,17 @@ export async function exportFansCsv(db: Db, artist: Artist) {
     where: { artistId: artist.id, fanId: { in: fans.map((f) => f.id) } },
     select: { fanId: true },
   });
+  const tiers = await db.tier.findMany({
+    where: { artistId: artist.id },
+    orderBy: { position: "asc" },
+  });
+  const stats = tiers.length
+    ? await artistStats(db, artist.id)
+    : new Map<string, FanStats>();
+  const tierNames = (fanId: string) => {
+    const s = stats.get(fanId);
+    return s ? tiers.filter((t) => qualifies(t, s)).map((t) => t.name) : [];
+  };
   const shows = new Map<string, number>();
   for (const s of stubs) shows.set(s.fanId, (shows.get(s.fanId) ?? 0) + 1);
   const history = new Map<string, string[]>();
@@ -158,6 +172,7 @@ export async function exportFansCsv(db: Db, artist: Artist) {
       f.artistOptInAt,
       f.timestamp,
       shows.get(f.id) ?? 0,
+      tierNames(f.id).join("; "),
       (history.get(f.id) ?? []).join("; "),
     ])
   );

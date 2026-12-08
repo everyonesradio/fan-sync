@@ -5,6 +5,7 @@ import React, { useEffect } from "react";
 
 // ** Custom Components, Hooks, Utils, etc.
 import { BrandingTab } from "@/components/dashboard/BrandingTab";
+import { CircleTab } from "@/components/dashboard/CircleTab";
 import { FansTab } from "@/components/dashboard/FansTab";
 import { ListensTab } from "@/components/dashboard/ListensTab";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
@@ -25,6 +26,7 @@ const TABS: DashboardTab[] = [
   { key: "releases", label: "Releases" },
   { key: "shows", label: "Shows" },
   { key: "listens", label: "Private listens" },
+  { key: "circle", label: "Inner Circle" },
   { key: "look", label: "Card look" },
   { key: "team", label: "Team" },
 ];
@@ -59,6 +61,8 @@ const ArtistDashboard = () => {
         <Spinner />
       ) : tab === "fans" ? (
         <FansTab slug={slug} />
+      ) : tab === "circle" ? (
+        <CircleTab slug={slug} />
       ) : tab === "listens" ? (
         <ListensTab slug={slug} />
       ) : tab === "shows" ? (

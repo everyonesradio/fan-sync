@@ -379,6 +379,38 @@ describe("listens router", () => {
     ).rejects.toThrow(/edit link/);
   });
 
+  it("keeps a tier-only early listen from fans outside the tier", async () => {
+    const extra = prisma as unknown as Record<string, unknown>;
+    extra.tier = {
+      findMany: vi.fn(async () => [
+        {
+          id: "9".repeat(24),
+          name: "Front Row",
+          match: "any",
+          rules: [{ metric: "shows", min: 3 }],
+        },
+      ]),
+    };
+    extra.fanEvent = { findMany: vi.fn(async () => []) };
+    prisma.listen.findFirst.mockResolvedValueOnce({
+      id: ids.listen,
+      artistId: ids.artist,
+      title: "Ginger",
+      note: null,
+      fanMode: true,
+      tierIds: ["9".repeat(24)],
+      tracks: [track],
+    } as never);
+    await expect(
+      caller().listens.fanPlay({
+        id: fan.uuid,
+        token: "correct-token-correct-token",
+        listenId: ids.listen,
+        trackId: ids.track,
+      })
+    ).rejects.toThrow(/another tier/);
+  });
+
   it("only the team can make links, and never with a past expiry", async () => {
     const input = {
       artistSlug: "sgawd",

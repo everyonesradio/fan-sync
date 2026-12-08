@@ -58,6 +58,7 @@ const privacy: LegalDoc = {
         "If an artist shares an early listen with license holders and you play it from your manage link, record that you listened (and, for audio we host, how far you got), show it to that artist's team by your username, and add it to your history.",
         "If an artist's team sends you a private listen link (for press, curators and collaborators), we store your name, email and outlet as their contact, and log when you opened each track and, for audio we host, how far you got. The team sees that log. Contacts are never mixed with fan data.",
         "If you mark shows you went to, show them on your license and add them to your history. Show dates, venues and setlists come from setlist.fm.",
+        "If an artist runs Inner Circle tiers, work out which tiers you're in from your history with them (shows, release sign-ups, early listens, how long you've had your license). Your tier names show on your public license. The artist's team sees members by username, and by name and email only if you chose to share them. When you open a perk, we record it and the code you were given. If you opted into email about the artist, we tell you when a perk opens.",
       ],
     },
     {

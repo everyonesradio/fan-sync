@@ -5,6 +5,7 @@ import React, { useEffect, useState } from "react";
 
 // ** Custom Components, Hooks, Utils, etc.
 import { FloatingLicense, fromLicense } from "@/components/license";
+import { TierBadges } from "@/components/license/InnerCircle";
 import Meta from "@/components/Meta";
 import { ReleaseStrip } from "@/components/ReleaseStrip";
 import { ReportButton } from "@/components/ReportButton";
@@ -109,6 +110,12 @@ const LicensePage = ({
               </a>
             </p>
           )}
+
+          <TierBadges
+            licenseId={license.id}
+            accent={artist.theme.accent}
+            className='mt-5'
+          />
 
           <ShareSheet
             id={license.id}

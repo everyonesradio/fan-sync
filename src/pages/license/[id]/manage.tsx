@@ -9,6 +9,7 @@ import { Download, Loader2, Trash2 } from "lucide-react";
 // ** Custom Components, Hooks, Utils, etc.
 import { fromLicense, LicenseCard } from "@/components/license";
 import { EarlyListens } from "@/components/license/EarlyListens";
+import { InnerCircle } from "@/components/license/InnerCircle";
 import { ShowPicker } from "@/components/license/ShowPicker";
 import Meta from "@/components/Meta";
 import { Page } from "@/components/shell/Layout";
@@ -183,6 +184,13 @@ const Manage = () => {
                   </button>
                 ))}
               </section>
+
+              <InnerCircle
+                id={id!}
+                token={token!}
+                artistName={l.artist?.name ?? "the artist"}
+                accent={l.artist?.theme.accent ?? "#E2F000"}
+              />
 
               <EarlyListens
                 id={id!}

@@ -15,6 +15,7 @@ import {
 // ** Custom Components, Hooks, Utils, etc.
 import { parseMusicLink } from "@/lib/music-links";
 import { api, type RouterOutputs } from "@/utils/trpc";
+import { cn } from "@lib/utils";
 
 import { Empty, Spinner } from "./Shell";
 
@@ -176,34 +177,26 @@ const ListenDetail = ({
                 title: d.title,
                 note: e.target.value,
                 fanMode: d.fanMode,
+                tierIds: d.tierIds,
               })
             }
           />
         </div>
-        <label className='panel flex cursor-pointer items-start gap-3 p-4'>
-          <input
-            type='checkbox'
-            className='mt-1 accent-volt'
-            checked={d.fanMode}
-            onChange={(e) =>
-              save.mutate({
-                artistSlug: slug,
-                id,
-                title: d.title,
-                note: d.note,
-                fanMode: e.target.checked,
-              })
-            }
-          />
-          <span>
-            <span className='block font-semibold'>Early listen for fans</span>
-            <span className='text-sm text-ash'>
-              License holders can play it from their private manage link, and it
-              joins their history once they&apos;ve listened. Inner Circle tiers
-              can narrow this later.
-            </span>
-          </span>
-        </label>
+        <FanAccess
+          slug={slug}
+          fanMode={d.fanMode}
+          tierIds={d.tierIds}
+          onSave={(fanMode, tierIds) =>
+            save.mutate({
+              artistSlug: slug,
+              id,
+              title: d.title,
+              note: d.note,
+              fanMode,
+              tierIds,
+            })
+          }
+        />
       </section>
 
       <Tracks slug={slug} detail={d} onChange={refresh} />
@@ -221,6 +214,73 @@ const ListenDetail = ({
       >
         Delete this private listen
       </button>
+    </div>
+  );
+};
+
+/** Early listen for license holders, optionally only some Inner Circle tiers. */
+const FanAccess = ({
+  slug,
+  fanMode,
+  tierIds,
+  onSave,
+}: {
+  slug: string;
+  fanMode: boolean;
+  tierIds: string[];
+  onSave: (fanMode: boolean, tierIds: string[]) => void;
+}) => {
+  const circle = api.circle.overview.useQuery({ artistSlug: slug });
+  const tiers = circle.data?.tiers ?? [];
+  const toggle = (id: string) =>
+    onSave(
+      true,
+      tierIds.includes(id) ? tierIds.filter((t) => t !== id) : [...tierIds, id]
+    );
+  return (
+    <div className='panel p-4'>
+      <label className='flex cursor-pointer items-start gap-3'>
+        <input
+          type='checkbox'
+          className='mt-1 accent-volt'
+          checked={fanMode}
+          onChange={(e) => onSave(e.target.checked, tierIds)}
+        />
+        <span>
+          <span className='block font-semibold'>Early listen for fans</span>
+          <span className='text-sm text-ash'>
+            License holders can play it from their private manage link, and it
+            joins their history once they&apos;ve listened.
+          </span>
+        </span>
+      </label>
+      {fanMode && tiers.length > 0 && (
+        <div className='mt-4 border-t border-graphite pt-3'>
+          <p className='text-sm text-ash'>
+            {tierIds.length
+              ? "Only these Inner Circle tiers:"
+              : "Every license holder. Or only these Inner Circle tiers:"}
+          </p>
+          <div className='mt-2 flex flex-wrap gap-2'>
+            {tiers.map((t) => (
+              <button
+                key={t.id}
+                type='button'
+                aria-pressed={tierIds.includes(t.id)}
+                className={cn(
+                  "rounded-full border px-3 py-1.5 text-sm",
+                  tierIds.includes(t.id)
+                    ? "border-volt text-bone"
+                    : "border-graphite text-ash hover:text-bone"
+                )}
+                onClick={() => toggle(t.id)}
+              >
+                {t.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

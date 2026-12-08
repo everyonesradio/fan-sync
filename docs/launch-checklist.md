@@ -40,6 +40,13 @@ Links work as soon as `db:push` runs: an artist pastes a private SoundCloud, unl
 - [ ] `npm run db:push` adds `Listen`, `ListenTrack`, `ListenLink`, `ListenPlay` and `Contact`.
 - [ ] Artists add links or upload under Dashboard → Private listens. Uploaded audio goes from the browser straight to the private store (client upload, up to 200 MB). Every play gets a presigned URL that's valid for 20 minutes. There's no public URL at any point.
 
+## Inner Circle
+
+- [ ] `npm run db:push` adds `Tier`, `Perk`, `PerkCode` and `PerkClaim`, and `tierIds` on `Listen`.
+- [ ] Artists set tiers and perks under Dashboard → Inner Circle. Membership is worked out from fan history on each request (ADR 0005), so a fan joins the moment they qualify.
+- [ ] After deploy, check the **Schedules** tab for `perk-unlock-emails` (hourly at :25). It emails members who opted into artist email when a perk opens, once per perk.
+- [ ] Paid tiers (Stripe Connect) are a follow-up: see #109.
+
 ## Email
 
 - [ ] Authenticate the sending domain in SendGrid: SPF, DKIM, DMARC.

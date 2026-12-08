@@ -9,6 +9,7 @@ import { LicenseGrid } from "@/components/LicenseGrid";
 import Meta from "@/components/Meta";
 import { Page } from "@/components/shell/Layout";
 import { api } from "@/utils/trpc";
+
 import { cn } from "@lib/utils";
 
 const Explore = () => {

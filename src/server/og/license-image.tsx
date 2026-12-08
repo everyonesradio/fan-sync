@@ -1,10 +1,10 @@
 /* eslint-disable @next/next/no-img-element -- satori renders <img>, not next/image */
 
 // ** Third-Party Imports
+import { ImageResponse } from "next/og";
+
 import { readFile } from "fs/promises";
 import { join } from "path";
-
-import { ImageResponse } from "next/og";
 
 // ** Custom Components, Hooks, Utils, etc.
 import {
@@ -219,7 +219,7 @@ function Card({
               fontSize: 2.2 * u,
               padding: `${0.9 * u}px ${2.2 * u}px`,
               borderRadius: 99 * u,
-              color: data.artist.claimed ? t.onAccent ?? t.ink : band,
+              color: data.artist.claimed ? (t.onAccent ?? t.ink) : band,
               background: data.artist.claimed ? t.accent : "transparent",
               border: data.artist.claimed
                 ? "none"

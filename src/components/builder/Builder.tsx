@@ -37,6 +37,7 @@ import { DEFAULT_PRESET, presetUrl, type PhotoPresetId } from "@/lib/presets";
 import { formatLicenseNumber } from "@/lib/slug";
 import type { Catalog } from "@/types/catalog";
 import { api } from "@/utils/trpc";
+
 import { cn } from "@lib/utils";
 
 import {
@@ -207,7 +208,7 @@ export const Builder = ({ artist, demoCatalog }: Props) => {
       } else {
         const uploaded = state.photo.preset
           ? null
-          : state.photo.uploaded ?? (await uploadRef.current);
+          : (state.photo.uploaded ?? (await uploadRef.current));
         if (!state.photo.preset && state.photo.previewUrl && !uploaded)
           throw new Error(
             "Your photo didn't upload. Go back to step 1 and try again, or pick an icon."

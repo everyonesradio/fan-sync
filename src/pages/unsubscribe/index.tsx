@@ -36,7 +36,7 @@ const Unsubscribe = () => {
         <p className='mt-3 text-ash'>
           {unsub.isSuccess
             ? "No more FanSync emails about this artist. Your license stays as it is."
-            : unsub.error?.message ?? ""}
+            : (unsub.error?.message ?? "")}
         </p>
       </div>
     </Page>

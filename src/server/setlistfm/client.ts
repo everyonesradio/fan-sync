@@ -94,8 +94,7 @@ export function toShow(s: RawSetlist): SetlistShow | null {
     // Tape = intro music played from a recording, not a song they performed.
     songs: (s.sets?.set ?? [])
       .flatMap((set) => set.song ?? [])
-      .filter((song) => song.name && !song.tape)
-      .map((song) => song.name!),
+      .flatMap((song) => (song.name && !song.tape ? [song.name] : [])),
     url: s.url ?? null,
   };
 }

@@ -13,6 +13,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useDebounced } from "@/hooks/useDebounced";
 import { formatFollowers } from "@/lib/slug";
 import { api } from "@/utils/trpc";
+
 import { cn } from "@lib/utils";
 
 type Props = { autoFocus?: boolean; className?: string; placeholder?: string };
@@ -38,7 +39,7 @@ export const ArtistSearch = ({
     }
   );
   const ensure = api.artists.ensure.useMutation();
-  const results = query.length >= 2 ? data ?? [] : [];
+  const results = query.length >= 2 ? (data ?? []) : [];
 
   const pick = async (spotifyId: string, name: string) => {
     setPicking(spotifyId);
@@ -124,6 +125,12 @@ export const ArtistSearch = ({
                 aria-selected={i === cursor}
                 onMouseEnter={() => setCursor(i)}
                 onClick={() => void pick(r.spotifyId, r.name)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    void pick(r.spotifyId, r.name);
+                  }
+                }}
                 className={cn(
                   "flex cursor-pointer items-center gap-4 rounded-xl px-3 py-2.5 transition-colors",
                   i === cursor && "bg-graphite"

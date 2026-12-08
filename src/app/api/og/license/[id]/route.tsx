@@ -9,6 +9,7 @@ import {
   type Format,
 } from "@/server/og/license-image";
 import { publicLicense } from "@/server/services/licenses";
+
 import prisma from "@lib/prisma";
 
 export const runtime = "nodejs";

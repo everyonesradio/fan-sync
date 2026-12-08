@@ -116,6 +116,8 @@ export const PhotoCropper = ({
 
   return (
     <div>
+      {/* A custom drag & keyboard widget: role=application is the ARIA pattern for it. */}
+      {/* eslint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */}
       <div
         ref={box}
         tabIndex={0}
@@ -141,6 +143,7 @@ export const PhotoCropper = ({
         onWheel={(e) => setZoomTo(zoom - e.deltaY * 0.002)}
         className='relative mx-auto aspect-square w-full max-w-[320px] cursor-grab touch-none overflow-hidden rounded-2xl bg-carbon outline-none focus-visible:ring-2 focus-visible:ring-volt active:cursor-grabbing'
       >
+        {/* eslint-enable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */}
         <img
           ref={img}
           src={src}

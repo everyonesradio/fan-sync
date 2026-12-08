@@ -4,6 +4,7 @@ import { handleSchedule } from "@vercel/schedules";
 
 // ** Custom Components, Hooks, Utils, etc.
 import { syncStaleArtists } from "@/server/services/stubs";
+
 import prisma from "@lib/prisma";
 
 export const runtime = "nodejs";

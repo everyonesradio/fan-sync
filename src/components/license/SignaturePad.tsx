@@ -19,7 +19,8 @@ export const SignaturePad = ({ value, onChange }: Props) => {
   const [current, setCurrent] = useState<Point[] | null>(null);
 
   const toPoint = (e: React.PointerEvent): Point => {
-    const rect = ref.current!.getBoundingClientRect();
+    if (!ref.current) throw new Error("Signature pad is not mounted");
+    const rect = ref.current.getBoundingClientRect();
     return [
       ((e.clientX - rect.left) / rect.width) * SIG_W,
       ((e.clientY - rect.top) / rect.height) * SIG_H,

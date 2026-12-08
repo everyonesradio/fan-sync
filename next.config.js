@@ -39,6 +39,16 @@ const nextConfig = {
           },
         ],
       },
+      {
+        // Private listen links: the key in the URL is the access, so keep it
+        // out of referrers, search engines and shared caches.
+        source: "/l/:key",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
+      },
     ];
   },
 };

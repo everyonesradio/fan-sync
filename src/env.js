@@ -19,6 +19,8 @@ export const env = createEnv({
 
     /** Vercel Blob (fan photos). Optional: on Vercel, OIDC from the store connection works too. */
     BLOB_READ_WRITE_TOKEN: z.string().optional(),
+    /** Private Blob store for unreleased audio (private listens). Separate from the public photo store. */
+    PRIVATE_BLOB_READ_WRITE_TOKEN: z.string().optional(),
     SPOTIFY_CLIENT_ID: z.string(),
     SPOTIFY_CLIENT_SECRET: z.string(),
 
@@ -55,6 +57,7 @@ export const env = createEnv({
     NODE_ENV: process.env.NODE_ENV,
 
     BLOB_READ_WRITE_TOKEN: process.env.BLOB_READ_WRITE_TOKEN,
+    PRIVATE_BLOB_READ_WRITE_TOKEN: process.env.PRIVATE_BLOB_READ_WRITE_TOKEN,
     SPOTIFY_CLIENT_ID: process.env.SPOTIFY_CLIENT_ID,
     SPOTIFY_CLIENT_SECRET: process.env.SPOTIFY_CLIENT_SECRET,
 

@@ -1,11 +1,10 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { csvCell, toCsv } from "@/lib/csv";
 import { contrast, themeFromAccent } from "@/lib/color";
+import { csvCell, toCsv } from "@/lib/csv";
 import { appRouter } from "@/server/api/context";
-import { createSession, readCookie, readSession } from "@/server/auth/session";
 import { getIdentity, mockIdentity } from "@/server/auth/identity";
+import { createSession, readCookie, readSession } from "@/server/auth/session";
 import {
   exportFansCsv,
   weeklyCounts,
@@ -307,7 +306,7 @@ describe("dashboard router", () => {
     });
     expect(ok.totals.total).toBe(3);
     expect(ok.role).toBe("owner");
-    expect(members[0]!.authUserId).toBe("mock_team@sgawd.com");
+    expect(members[0].authUserId).toBe("mock_team@sgawd.com");
     expect(ok.team).toEqual([
       { email: "team@sgawd.com", role: "owner", joined: true },
     ]);
@@ -329,7 +328,7 @@ describe("dashboard router", () => {
   it("signs in with the mock and sets the session cookie", async () => {
     const setCookie = vi.fn();
     await caller(null, setCookie).dashboard.signIn({ email: "Team@SGaWD.com" });
-    expect(setCookie.mock.calls[0]![0]).toMatch(/^fs_artist=.+HttpOnly/);
+    expect(setCookie.mock.calls[0][0]).toMatch(/^fs_artist=.+HttpOnly/);
   });
 
   it("lets owners manage the team, never removing the last owner", async () => {

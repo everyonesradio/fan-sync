@@ -13,7 +13,7 @@ import {
   Preview,
   Section,
   Text,
-} from "@react-email/components";
+} from "react-email";
 
 export type ReleaseDayEmailProps = {
   artistName: string;

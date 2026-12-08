@@ -276,7 +276,7 @@ export const listensRouter = createTRPCRouter({
         where: { id: input.playId },
         include: { link: { include: { listen: true } } },
       });
-      if (!play || play.link.fanId !== fan.id)
+      if (play?.link.fanId !== fan.id)
         throw new TRPCError({ code: "NOT_FOUND" });
       await recordProgress(
         ctx.prisma,
@@ -535,7 +535,7 @@ export const listensRouter = createTRPCRouter({
         where: { id: input.trackId },
         include: { listen: true },
       });
-      if (!track || track.listen.artistId !== artist.id)
+      if (track?.listen.artistId !== artist.id)
         throw new TRPCError({ code: "NOT_FOUND" });
       await deleteTracks([track]);
       await ctx.prisma.listenTrack.delete({ where: { id: track.id } });

@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { appRouter } from "@/server/api/context";
 import { hashToken } from "@/server/security/tokens";
-import { parseEventDate, toShow } from "@/server/setlistfm/client";
 import { setStub, stubStats } from "@/server/services/stubs";
+import { parseEventDate, toShow } from "@/server/setlistfm/client";
 
 vi.mock("@vercel/functions", () => ({
   metric: vi.fn(),
@@ -121,8 +121,8 @@ const makeDb = () => {
 describe("setStub", () => {
   it("claims once, writes history dated to the show, and undoes cleanly", async () => {
     const { db, stubs } = makeDb();
-    await setStub(db as never, fan, show() as never, true);
-    await setStub(db as never, fan, show() as never, true);
+    await setStub(db as never, fan, show(), true);
+    await setStub(db as never, fan, show(), true);
     expect(stubs).toHaveLength(1);
     expect(db.show.update).toHaveBeenCalledTimes(1);
     expect(db.fanEvent.create).toHaveBeenCalledWith({
@@ -132,7 +132,7 @@ describe("setStub", () => {
         createdAt: show().date,
       }),
     });
-    await setStub(db as never, fan, show() as never, false);
+    await setStub(db as never, fan, show(), false);
     expect(stubs).toHaveLength(0);
     expect(db.fanEvent.deleteMany).toHaveBeenCalled();
   });

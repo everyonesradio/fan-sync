@@ -53,9 +53,7 @@ export const createLicenseInput = z.object({
   photo: z.object({ url: z.string().url(), path: z.string().max(80) }),
   signaturePath,
   anthem: anthemInput,
-  acceptTerms: z.literal(true, {
-    errorMap: () => ({ message: "Accept the terms to continue" }),
-  }),
+  acceptTerms: z.literal(true, { error: "Accept the terms to continue" }),
   marketingOptIn: z.boolean(),
   /** Share name & email with the artist's team. Only honoured for claimed artists. */
   artistOptIn: z.boolean().default(false),

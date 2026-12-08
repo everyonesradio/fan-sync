@@ -7,7 +7,7 @@ import { sendReleaseDayEmails, signUp } from "@/server/services/releases";
 
 const send = vi.fn().mockResolvedValue([{}]);
 vi.mock("@/server/services/email", () => ({
-  EmailService: { sendElement: (...a: unknown[]) => send(...a) },
+  EmailService: { sendElement: (...a: unknown[]): unknown => send(...a) },
 }));
 vi.mock("@/server/services/storage", () => ({
   isOwnPhoto: async () => false,
@@ -129,7 +129,7 @@ describe("release sign-ups & release-day email", () => {
     );
     expect(second.sent).toBe(0);
     expect(send).toHaveBeenCalledTimes(2);
-    const opts = send.mock.calls[0]![1] as {
+    const opts = send.mock.calls[0][1] as {
       headers: Record<string, string>;
     };
     expect(opts.headers["List-Unsubscribe-Post"]).toBe(

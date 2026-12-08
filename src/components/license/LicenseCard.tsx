@@ -125,11 +125,7 @@ export const LicenseCard = ({
           <motion.div
             aria-hidden
             className='holo pointer-events-none absolute inset-0 rounded-card'
-            style={
-              flat
-                ? undefined
-                : ({ "--mx": mx, "--my": my } as unknown as React.CSSProperties)
-            }
+            style={flat ? undefined : { "--mx": mx, "--my": my }}
             initial={{ opacity: 0 }}
             animate={{ opacity: flat ? 0.14 : side === "front" ? 0.3 : 0.16 }}
             exit={{ opacity: 0 }}

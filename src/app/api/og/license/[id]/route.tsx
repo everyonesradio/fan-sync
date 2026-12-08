@@ -9,7 +9,6 @@ import {
   type Format,
 } from "@/server/og/license-image";
 import { publicLicense } from "@/server/services/licenses";
-import type { License } from "@/types/api";
 import prisma from "@lib/prisma";
 
 export const runtime = "nodejs";
@@ -48,7 +47,7 @@ export async function GET(
     });
     if (!fan || fan.hidden || !fan.artist)
       return new Response("Not found", { status: 404 });
-    data = fromLicense(publicLicense(fan, fan.artist) as unknown as License);
+    data = fromLicense(publicLicense(fan, fan.artist));
   }
 
   data = {

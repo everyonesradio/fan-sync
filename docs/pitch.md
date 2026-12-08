@@ -1,5 +1,6 @@
-FanSync
-To an artist
+# FanSync
+
+## To an artist
 
 Your fans already make things about you. FanSync gives them a fan license with your name on it: a numbered card ("fan #1,204 of SGaWD"), their photo, their anthem and their signature, made to share on their story.
 
@@ -10,7 +11,7 @@ Shows. Link your setlist.fm once. Fans tick the shows they were at, and each one
 Private listens. Paste a private SoundCloud, YouTube or Dropbox link, or upload the audio. Each fan or contact gets their own link, and you see who actually pressed play.
 Inner Circle. Set a tier like "3 release sign-ups or a year as a license holder", then give members a presale code or a drop. Fans join it by being fans. Nobody takes a cut.
 
-To an artist's team
+## To an artist's team
 
 One dashboard for everyone who works with the artist. Owners add managers and assistants by email, and members can't remove the last owner.
 
@@ -37,7 +38,7 @@ Presale codes that are yours, behind your own link.
 
 You don't need an account or a password. Your private manage link lets you change who sees what, or delete everything.
 
-To press, curators and collaborators
+## To press, curators and collaborators
 
 You get a link with your name on it, not a WeTransfer that expires mid-listen. Open it on your phone and the music plays in the page, or opens on the service the artist chose. Nothing to download and no sign-up.
 

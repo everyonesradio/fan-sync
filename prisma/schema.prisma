@@ -41,6 +41,8 @@ model Artist {
   mbid            String?
   showsSyncedAt   DateTime?
   shows           Show[]
+  listens         Listen[]
+  contacts        Contact[]
 }
 
 /// Who can open an artist's dashboard. Added by email (on claim, or by a
@@ -131,10 +133,11 @@ model Fan {
   hiddenReason String?
   reportCount  Int     @default(0)
 
-  timestamp DateTime?
-  updatedAt DateTime?  @updatedAt
-  stubs     Stub[]
-  events    FanEvent[]
+  timestamp  DateTime?
+  updatedAt  DateTime?    @updatedAt
+  stubs      Stub[]
+  events     FanEvent[]
+  ListenLink ListenLink[]
 
   @@index([artistId, isPublic, hidden])
   @@index([email, artistId])
@@ -289,4 +292,108 @@ model Stub {
   @@unique([showId, fanId])
   @@index([fanId])
   @@index([artistId])
+}
+
+/// Unreleased music shared privately: a track or a set of tracks.
+model Listen {
+  id        String        @id @default(auto()) @map("_id") @db.ObjectId
+  artistId  String        @db.ObjectId
+  artist    Artist        @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  title     String
+  note      String?
+  /// "Early listen" for fans: licensed fans can play it from their manage link.
+  fanMode   Boolean       @default(false)
+  createdAt DateTime      @default(now())
+  tracks    ListenTrack[]
+  links     ListenLink[]
+
+  @@index([artistId])
+}
+
+/// What a listener plays. Link first: a private SoundCloud, unlisted YouTube or
+/// Dropbox link the artist already has, revealed only through a valid listen
+/// link. Or an upload: an audio file in the private Blob store, streamed
+/// through short-lived presigned URLs and never public.
+model ListenTrack {
+  id          String       @id @default(auto()) @map("_id") @db.ObjectId
+  listenId    String       @db.ObjectId
+  listen      Listen       @relation(fields: [listenId], references: [id], onDelete: Cascade)
+  title       String
+  /// link | upload
+  kind        String       @default("upload")
+  /// kind link: the artist's URL, its service, and a player URL if it has one.
+  url         String?
+  provider    String?
+  embedUrl    String?
+  /// kind upload: where it sits in the private store.
+  pathname    String?
+  contentType String?
+  size        Int?
+  durationSec Float?
+  position    Int          @default(0)
+  createdAt   DateTime     @default(now())
+  plays       ListenPlay[]
+
+  @@index([listenId])
+}
+
+/// Press, curators, collaborators. Kept apart from fans: never in a fan export.
+model Contact {
+  id        String       @id @default(auto()) @map("_id") @db.ObjectId
+  artistId  String       @db.ObjectId
+  artist    Artist       @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  name      String
+  /// Lowercase.
+  email     String
+  /// press | curator | collaborator | other
+  kind      String       @default("press")
+  outlet    String?
+  createdAt DateTime     @default(now())
+  links     ListenLink[]
+
+  @@unique([artistId, email])
+}
+
+/// One recipient's link. The URL is `/l/<id>.<HMAC(id)>`, so it can be copied again
+/// later without storing a secret, and revoking it is a field.
+model ListenLink {
+  id            String       @id @default(auto()) @map("_id") @db.ObjectId
+  listenId      String       @db.ObjectId
+  listen        Listen       @relation(fields: [listenId], references: [id], onDelete: Cascade)
+  artistId      String       @db.ObjectId
+  /// For industry links.
+  contactId     String?      @db.ObjectId
+  contact       Contact?     @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  /// For a fan's early listen. One per fan per listen, made on first play.
+  fanId         String?      @db.ObjectId
+  fan           Fan?         @relation(fields: [fanId], references: [id], onDelete: Cascade)
+  label         String
+  expiresAt     DateTime?
+  playLimit     Int?
+  plays         Int          @default(0)
+  revokedAt     DateTime?
+  firstOpenedAt DateTime?
+  lastOpenedAt  DateTime?
+  emailedAt     DateTime?
+  createdAt     DateTime     @default(now())
+  log           ListenPlay[]
+
+  @@index([listenId])
+  @@index([fanId])
+}
+
+/// One play of one track through one link: how far they got, and when.
+model ListenPlay {
+  id          String      @id @default(auto()) @map("_id") @db.ObjectId
+  linkId      String      @db.ObjectId
+  link        ListenLink  @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  trackId     String      @db.ObjectId
+  track       ListenTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  startedAt   DateTime    @default(now())
+  lastAt      DateTime    @default(now())
+  furthestSec Float       @default(0)
+  durationSec Float?
+
+  @@index([linkId])
+  @@index([trackId])
 }

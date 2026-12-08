@@ -5,6 +5,7 @@ import { artistsRouter } from "./routers/artists";
 import { dashboardRouter } from "./routers/dashboard";
 import { exploreRouter, moderationRouter } from "./routers/explore";
 import { licensesRouter } from "./routers/licenses";
+import { listensRouter } from "./routers/listens";
 import { releasesRouter } from "./routers/releases";
 import { stubsRouter } from "./routers/stubs";
 import { waitlistRouter } from "./routers/waitlist";
@@ -18,6 +19,7 @@ export const appRouter = createTRPCRouter({
   artists: artistsRouter,
   dashboard: dashboardRouter,
   licenses: licensesRouter,
+  listens: listensRouter,
   releases: releasesRouter,
   stubs: stubsRouter,
   explore: exploreRouter,

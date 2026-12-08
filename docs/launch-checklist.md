@@ -32,6 +32,14 @@ Sign-in is a mock until Clerk lands (see `docs/adr/0004-artist-dashboard-members
 - [ ] `npm run db:push` adds `Show` and `Stub`.
 - [ ] The artist links their setlist.fm artist under Dashboard → Shows. That pulls their last ~100 shows. After that, the `show-sync` schedule refreshes linked artists daily at 04:17 UTC. setlist.fm answers are held in Vercel's Runtime Cache for 6 hours, which keeps us inside its daily quota.
 
+## Private listens
+
+Links work as soon as `db:push` runs: an artist pastes a private SoundCloud, unlisted YouTube, Spotify, Drive or Dropbox link and each listener gets it only through their own listen link. Uploads are the second option and need the private store below.
+
+- [ ] **Private Blob store (uploads only):** `fansync-private-listens` (private, iad1) already exists on the team but isn't connected. In the Vercel dashboard, open it and choose **Connect Project** for fan-sync, then set the **environment variable prefix to `PRIVATE`** so its token arrives as `PRIVATE_BLOB_READ_WRITE_TOKEN`. Without the prefix it would overwrite the photo store's `BLOB_READ_WRITE_TOKEN`. For local dev, `vercel env pull`.
+- [ ] `npm run db:push` adds `Listen`, `ListenTrack`, `ListenLink`, `ListenPlay` and `Contact`.
+- [ ] Artists add links or upload under Dashboard → Private listens. Uploaded audio goes from the browser straight to the private store (client upload, up to 200 MB). Every play gets a presigned URL that's valid for 20 minutes. There's no public URL at any point.
+
 ## Email
 
 - [ ] Authenticate the sending domain in SendGrid: SPF, DKIM, DMARC.

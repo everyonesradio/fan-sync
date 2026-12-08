@@ -8,6 +8,7 @@ import { Download, Loader2, Trash2 } from "lucide-react";
 
 // ** Custom Components, Hooks, Utils, etc.
 import { fromLicense, LicenseCard } from "@/components/license";
+import { EarlyListens } from "@/components/license/EarlyListens";
 import { ShowPicker } from "@/components/license/ShowPicker";
 import Meta from "@/components/Meta";
 import { Page } from "@/components/shell/Layout";
@@ -182,6 +183,13 @@ const Manage = () => {
                   </button>
                 ))}
               </section>
+
+              <EarlyListens
+                id={id!}
+                token={token!}
+                artistName={l.artist?.name ?? "the artist"}
+                accent={l.artist?.theme.accent ?? "#E2F000"}
+              />
 
               <ShowPicker
                 id={id!}

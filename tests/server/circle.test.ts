@@ -13,11 +13,11 @@ import {
   membership,
   sendPerkUnlockEmails,
 } from "@/server/services/circle";
-import { EmailService } from "@/server/services/email";
 
 vi.mock("@vercel/functions", () => ({ metric: vi.fn() }));
+const send = vi.hoisted(() => vi.fn().mockResolvedValue([{}]));
 vi.mock("@/server/services/email", () => ({
-  EmailService: { sendElement: vi.fn().mockResolvedValue([{}]) },
+  EmailService: { sendElement: send },
 }));
 
 const now = new Date("2027-03-01T12:00:00Z");
@@ -99,14 +99,14 @@ describe("fan stats & membership", () => {
     const d = db(1);
     const m = await membership(d as never, fan, now);
     expect(m.tiers[0]).toMatchObject({ member: false });
-    expect(m.tiers[0]!.progress[0]).toMatchObject({ have: 1, min: 2 });
+    expect(m.tiers[0].progress[0]).toMatchObject({ have: 1, min: 2 });
     expect(m.perks[0]).toMatchObject({ unlocked: false, code: null });
     expect(JSON.stringify(m)).not.toContain("SGAWDLAGOS");
     expect(d.fanEvent.create).not.toHaveBeenCalled();
 
     const d2 = db(2);
     const m2 = await membership(d2 as never, fan, now);
-    expect(m2.tiers[0]!.member).toBe(true);
+    expect(m2.tiers[0].member).toBe(true);
     expect(m2.perks[0]).toMatchObject({ unlocked: true, code: null });
     expect(d2.fanEvent.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
@@ -120,7 +120,7 @@ describe("fan stats & membership", () => {
 
 describe("claimPerk", () => {
   it("gives members the shared code", async () => {
-    const c = await claimPerk(db() as never, perk() as never, fan, now);
+    const c = await claimPerk(db() as never, perk(), fan, now);
     expect(c).toMatchObject({ code: "SGAWDLAGOS", fanId: fan.id });
   });
 
@@ -155,12 +155,7 @@ describe("claimPerk", () => {
     d.perkCode.updateMany
       .mockResolvedValueOnce({ count: 0 })
       .mockResolvedValueOnce({ count: 1 });
-    const c = await claimPerk(
-      d as never,
-      perk({ code: null }) as never,
-      fan,
-      now
-    );
+    const c = await claimPerk(d as never, perk({ code: null }), fan, now);
     expect(c).toMatchObject({ code: "B9Q4" });
 
     const empty = db();
@@ -173,19 +168,14 @@ describe("claimPerk", () => {
   it("returns the existing claim instead of a second code", async () => {
     const d = db();
     d.perkClaim.findUnique.mockResolvedValueOnce({ code: "A7K2" } as never);
-    const c = await claimPerk(
-      d as never,
-      perk({ code: null }) as never,
-      fan,
-      now
-    );
+    const c = await claimPerk(d as never, perk({ code: null }), fan, now);
     expect(c).toEqual({ code: "A7K2" });
     expect(d.perkCode.findFirst).not.toHaveBeenCalled();
   });
 });
 
 describe("perk unlock emails", () => {
-  beforeEach(() => vi.mocked(EmailService.sendElement).mockClear());
+  beforeEach(() => send.mockClear());
 
   it("emails opted-in members once when a perk opens", async () => {
     const d = db();
@@ -206,7 +196,7 @@ describe("perk unlock emails", () => {
         where: expect.objectContaining({ marketingOptIn: true }),
       })
     );
-    const msg = vi.mocked(EmailService.sendElement).mock.calls[0]![1];
+    const msg = send.mock.calls[0][1];
     expect(msg).toMatchObject({ to: "ada@example.com" });
     expect(JSON.stringify(msg)).toContain("List-Unsubscribe");
   });
@@ -230,7 +220,7 @@ describe("perk unlock emails", () => {
     const r = await sendPerkUnlockEmails(d as never, now);
     expect(r).toEqual({ perks: 0, sent: 0 });
     expect(d.perk.updateMany).toHaveBeenCalledTimes(2);
-    expect(EmailService.sendElement).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
   });
 });
 

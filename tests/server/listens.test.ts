@@ -30,7 +30,7 @@ vi.mock("@/server/services/email", () => ({
   EmailService: { sendElement: vi.fn().mockResolvedValue([{}]) },
 }));
 vi.mock("@/env", async (orig) => {
-  const real = (await orig()) as { env: Record<string, unknown> };
+  const real = await orig<{ env: Record<string, unknown> }>();
   return {
     env: { ...real.env, PRIVATE_BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_test" },
   };
@@ -121,8 +121,8 @@ describe("plays & progress", () => {
     const d = db();
     const r = await startPlay(
       d as never,
-      link({ playLimit: 2, plays: 1 }) as never,
-      track as never
+      link({ playLimit: 2, plays: 1 }),
+      track
     );
     expect(r).toMatchObject({
       ok: true,
@@ -146,7 +146,7 @@ describe("plays & progress", () => {
 
   it("only moves progress forward, and gives fans history once they've really listened", async () => {
     const d = db();
-    await recordProgress(d as never, link() as never, "p".repeat(24), 10, 200, {
+    await recordProgress(d as never, link(), "p".repeat(24), 10, 200, {
       title: "Ginger",
     });
     expect(d.listenPlay.update).toHaveBeenCalledWith(
@@ -157,7 +157,7 @@ describe("plays & progress", () => {
     expect(d.fanEvent.create).not.toHaveBeenCalled(); // industry link
     await recordProgress(
       d as never,
-      link({ fanId: "f".repeat(24) }) as never,
+      link({ fanId: "f".repeat(24) }),
       "p".repeat(24),
       45,
       200,
@@ -227,8 +227,8 @@ describe("link tracks", () => {
     const d = db();
     const r = await startPlay(
       d as never,
-      link({ playLimit: 1, plays: 0 }) as never,
-      linkTrack as never
+      link({ playLimit: 1, plays: 0 }),
+      linkTrack
     );
     expect(r).toEqual({
       ok: true,
@@ -251,12 +251,9 @@ describe("link tracks", () => {
 
   it("counts opening a link as hearing it for fans", async () => {
     const d = db();
-    await startPlay(
-      d as never,
-      link({ fanId: "f".repeat(24) }) as never,
-      linkTrack as never,
-      { title: "Ginger" }
-    );
+    await startPlay(d as never, link({ fanId: "f".repeat(24) }), linkTrack, {
+      title: "Ginger",
+    });
     expect(d.fanEvent.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ label: "Heard Ginger early" }),
     });

@@ -1,6 +1,6 @@
 // ** Third-Party Imports
-import { render } from "@react-email/components";
 import SendGrid, { type MailDataRequired } from "@sendgrid/mail";
+import { render } from "react-email";
 
 // ** Custom Components, Hooks, Utils, etc.
 import { env } from "@/env";

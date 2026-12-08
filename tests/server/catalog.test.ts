@@ -50,7 +50,7 @@ describe("buildCatalog", () => {
       ME
     );
     expect(items).toHaveLength(1);
-    expect(items[0]!.preview_url).toBeNull();
+    expect(items[0].preview_url).toBeNull();
   });
 
   it("prefers the album version of a song released as a single too", () => {

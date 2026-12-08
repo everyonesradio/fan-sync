@@ -113,7 +113,7 @@ export const stubsRouter = createTRPCRouter({
       const show = await ctx.prisma.show.findUnique({
         where: { id: input.showId },
       });
-      if (!show || show.artistId !== fan.artistId || !isPast(show)) {
+      if (show?.artistId !== fan.artistId || !isPast(show)) {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "That show isn't here.",

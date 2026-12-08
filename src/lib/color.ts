@@ -8,7 +8,31 @@ export type CardTheme = {
   ink: string;
   paper: string;
   glow: string;
+  /** Text on the artist band. Defaults to paper. */
+  band?: string;
+  /** Text on accent fills. Defaults to ink. */
+  onAccent?: string;
 };
+
+/** How the card is dressed: in the artist's colors, or matte black. */
+export const CARD_FINISHES = ["artist", "matte"] as const;
+export type CardFinish = (typeof CARD_FINISHES)[number];
+
+/** Matte keeps the artist's accent and glow, on near-black paper with bone ink. */
+export const withFinish = (
+  theme: CardTheme,
+  finish?: string | null
+): CardTheme =>
+  finish === "matte"
+    ? {
+        accent: theme.accent,
+        glow: theme.glow,
+        ink: "#F4F3EC",
+        paper: "#141411",
+        band: "#F4F3EC",
+        onAccent: "#141411",
+      }
+    : theme;
 
 /** FanSync house theme: volt on near-black ink. Used until an artist theme exists. */
 export const HOUSE_THEME: CardTheme = {

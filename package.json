@@ -15,6 +15,7 @@
     "prebuild": "prisma generate",
     "db:push": "prisma db push",
     "check:previews": "tsx scripts/check-previews.ts",
+    "presets": "tsx scripts/presets.ts",
     "type-check": "tsc --noEmit"
   },
   "dependencies": {

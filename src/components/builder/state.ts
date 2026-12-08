@@ -1,7 +1,9 @@
 // ** Custom Components, Hooks, Utils, etc.
 import type { CardRegion } from "@/components/license";
 import { checkAge } from "@/lib/age";
+import type { CardFinish } from "@/lib/color";
 import { fields } from "@/lib/license-schema";
+import type { PhotoPresetId } from "@/lib/presets";
 import type { Catalog } from "@/types/catalog";
 
 export const STEPS = [
@@ -26,6 +28,8 @@ export const regionForStep = (step: Step): CardRegion | null =>
 
 export type PhotoState = {
   previewUrl: string | null;
+  /** An icon instead of a photo. previewUrl then points at the preset. */
+  preset: PhotoPresetId | null;
   uploaded: { url: string; path: string } | null;
   uploading: boolean;
   error: string | null;
@@ -39,6 +43,7 @@ export type BuilderState = {
   city: string;
   anthem: Catalog | null;
   signaturePath: string;
+  finish: CardFinish;
   email: string;
   birthDate: string;
   acceptTerms: boolean;
@@ -51,12 +56,19 @@ export type BuilderState = {
 
 export const initialState = (): BuilderState => ({
   step: "photo",
-  photo: { previewUrl: null, uploaded: null, uploading: false, error: null },
+  photo: {
+    previewUrl: null,
+    preset: null,
+    uploaded: null,
+    uploading: false,
+    error: null,
+  },
   name: "",
   username: "",
   city: "",
   anthem: null,
   signaturePath: "",
+  finish: "artist",
   email: "",
   birthDate: "",
   acceptTerms: false,
@@ -88,7 +100,10 @@ const ok = (
   v: unknown
 ) => schema.safeParse(v).success;
 
-/** Which parts of the card are locked in. */
+/**
+ * Which parts of the card are locked in. A photo is optional: without one the
+ * card gets an icon, so it never blocks issuing.
+ */
 export function completion(s: BuilderState): Record<Step, boolean> {
   const photo = !!s.photo.previewUrl && !s.photo.error;
   const identity =
@@ -101,7 +116,7 @@ export function completion(s: BuilderState): Record<Step, boolean> {
     ok(fields.email, s.email) &&
     checkAge(s.birthDate).ok &&
     s.acceptTerms &&
-    photo &&
+    !s.photo.error &&
     identity &&
     anthem &&
     signature;

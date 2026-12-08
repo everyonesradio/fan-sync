@@ -36,7 +36,7 @@ Sign-in is a mock until Clerk lands (see `docs/adr/0004-artist-dashboard-members
 
 Links work as soon as `db:push` runs: an artist pastes a private SoundCloud, unlisted YouTube, Spotify, Drive or Dropbox link and each listener gets it only through their own listen link. Uploads are the second option and need the private store below.
 
-- [ ] **Private Blob store (uploads only):** `fansync-private-listens` (private, iad1) already exists on the team but isn't connected. In the Vercel dashboard, open it and choose **Connect Project** for fan-sync, then set the **environment variable prefix to `PRIVATE`** so its token arrives as `PRIVATE_BLOB_READ_WRITE_TOKEN`. Without the prefix it would overwrite the photo store's `BLOB_READ_WRITE_TOKEN`. For local dev, `vercel env pull`.
+- [ ] **Private Blob store (uploads only):** `fansync-private-listens` (private, iad1) already exists on the team but isn't connected. In the Vercel dashboard, open it and choose **Connect Project** for fan-sync, then set the **environment variable prefix to `PRIVATE_BLOB`** so its token arrives as `PRIVATE_BLOB_READ_WRITE_TOKEN` (prefix `PRIVATE` also works: the app reads `PRIVATE_READ_WRITE_TOKEN` too). Without the prefix it would overwrite the photo store's `BLOB_READ_WRITE_TOKEN`. For local dev, `vercel env pull`.
 - [ ] `npm run db:push` adds `Listen`, `ListenTrack`, `ListenLink`, `ListenPlay` and `Contact`.
 - [ ] Artists add links or upload under Dashboard → Private listens. Uploaded audio goes from the browser straight to the private store (client upload, up to 200 MB). Every play gets a presigned URL that's valid for 20 minutes. There's no public URL at any point.
 

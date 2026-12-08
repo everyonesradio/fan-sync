@@ -6,8 +6,9 @@ import { z } from "zod";
 // ** Custom Components, Hooks, Utils, etc.
 import { env } from "@/env";
 import { checkAge } from "@/lib/age";
-import { HOUSE_THEME } from "@/lib/color";
+import { CARD_FINISHES, HOUSE_THEME } from "@/lib/color";
 import { createLicenseInput, REPORT_REASONS } from "@/lib/license-schema";
+import { presetUrl } from "@/lib/presets";
 import { formatLicenseNumber } from "@/lib/slug";
 import { WelcomeEmail, welcomeSubject } from "@/server/emails/welcome";
 import { links } from "@/server/links";
@@ -131,7 +132,11 @@ export const licensesRouter = createTRPCRouter({
         });
       }
 
-      if (!(await isOwnPhoto(input.photo.url, input.photo.path))) {
+      const photo =
+        "preset" in input.photo
+          ? { url: presetUrl(input.photo.preset), path: null }
+          : input.photo;
+      if (photo.path !== null && !(await isOwnPhoto(photo.url, photo.path))) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: "Upload your photo again.",
@@ -193,13 +198,14 @@ export const licensesRouter = createTRPCRouter({
           editTokenHash: hash,
           username: input.username,
           location: input.city,
-          profilePicture: input.photo.url,
-          photoPath: input.photo.path,
+          profilePicture: photo.url,
+          photoPath: photo.path,
           signaturePath: input.signaturePath,
           anthem,
           anthemId: anthem.id,
           anthemName: anthem.name,
           isPublic: input.isPublic,
+          cardFinish: input.finish,
           timestamp: now,
         },
       });
@@ -274,6 +280,7 @@ export const licensesRouter = createTRPCRouter({
         isPublic: z.boolean().optional(),
         marketingOptIn: z.boolean().optional(),
         artistOptIn: z.boolean().optional(),
+        finish: z.enum(CARD_FINISHES).optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
@@ -283,6 +290,7 @@ export const licensesRouter = createTRPCRouter({
         where: { id: fan.id },
         data: {
           isPublic: input.isPublic,
+          cardFinish: input.finish,
           marketingOptIn: input.marketingOptIn,
           marketingAt: input.marketingOptIn ? new Date() : undefined,
           ...(input.artistOptIn !== undefined && fan.artist?.claimed

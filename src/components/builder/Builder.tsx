@@ -32,7 +32,8 @@ import {
 } from "@/components/license";
 import { ShareSheet } from "@/components/ShareSheet";
 import { useFlatMode } from "@/hooks/useFlatMode";
-import type { CardTheme } from "@/lib/color";
+import { withFinish, type CardTheme } from "@/lib/color";
+import { DEFAULT_PRESET, presetUrl, type PhotoPresetId } from "@/lib/presets";
 import { formatLicenseNumber } from "@/lib/slug";
 import type { Catalog } from "@/types/catalog";
 import { api } from "@/utils/trpc";
@@ -100,6 +101,7 @@ export const Builder = ({ artist, demoCatalog }: Props) => {
   const [issued, setIssued] = useState<Issued | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string>();
+  const [cropping, setCropping] = useState(false);
   const uploadRef = useRef<Promise<{
     url: string;
     path: string;
@@ -118,11 +120,18 @@ export const Builder = ({ artist, demoCatalog }: Props) => {
 
   /* Photo: preview instantly, upload in the background. */
   const onFile = (file: File) => {
-    if (state.photo.previewUrl) URL.revokeObjectURL(state.photo.previewUrl);
+    if (state.photo.previewUrl && !state.photo.preset)
+      URL.revokeObjectURL(state.photo.previewUrl);
     const previewUrl = URL.createObjectURL(file);
     dispatch({
       type: "photo",
-      patch: { previewUrl, uploaded: null, error: null, uploading: !demo },
+      patch: {
+        previewUrl,
+        preset: null,
+        uploaded: null,
+        error: null,
+        uploading: !demo,
+      },
     });
     if (demo) return;
 
@@ -150,6 +159,29 @@ export const Builder = ({ artist, demoCatalog }: Props) => {
       });
   };
 
+  const onPreset = (preset: PhotoPresetId) => {
+    if (state.photo.previewUrl && !state.photo.preset)
+      URL.revokeObjectURL(state.photo.previewUrl);
+    uploadRef.current = null;
+    dispatch({
+      type: "photo",
+      patch: {
+        preset,
+        previewUrl: presetUrl(preset),
+        uploaded: null,
+        uploading: false,
+        error: null,
+      },
+    });
+  };
+
+  /** Leaving the photo step without one: the card gets the default icon. */
+  const next = () => {
+    if (state.step === "photo" && !state.photo.previewUrl)
+      onPreset(DEFAULT_PRESET);
+    go(nextStep(state.step));
+  };
+
   const pickAnthem = (t: Catalog) => {
     set({ anthem: t });
     void player.play(t.id);
@@ -173,11 +205,16 @@ export const Builder = ({ artist, demoCatalog }: Props) => {
           editToken: "demo",
         };
       } else {
-        const photo = state.photo.uploaded ?? (await uploadRef.current);
-        if (!photo)
+        const uploaded = state.photo.preset
+          ? null
+          : state.photo.uploaded ?? (await uploadRef.current);
+        if (!state.photo.preset && state.photo.previewUrl && !uploaded)
           throw new Error(
-            "Your photo didn't upload. Go back to step 1 and try again."
+            "Your photo didn't upload. Go back to step 1 and try again, or pick an icon."
           );
+        const photo = uploaded ?? {
+          preset: state.photo.preset ?? DEFAULT_PRESET,
+        };
         result = await create.mutateAsync({
           artistId: artist.id,
           name: state.name,
@@ -192,6 +229,7 @@ export const Builder = ({ artist, demoCatalog }: Props) => {
           marketingOptIn: state.marketingOptIn,
           artistOptIn: artist.claimed && state.artistOptIn,
           isPublic: state.isPublic,
+          finish: state.finish,
           bot: {
             honeypot: state.honeypot,
             startedAt: state.startedAt,
@@ -231,7 +269,7 @@ export const Builder = ({ artist, demoCatalog }: Props) => {
         name: artist.name,
         imageUrl: artist.imageUrl,
         claimed: artist.claimed,
-        theme: artist.theme,
+        theme: withFinish(artist.theme, state.finish),
       },
       photoUrl: state.photo.previewUrl,
       name: state.name,
@@ -258,6 +296,7 @@ export const Builder = ({ artist, demoCatalog }: Props) => {
       state.city,
       state.anthem,
       state.signaturePath,
+      state.finish,
     ]
   );
 
@@ -325,7 +364,7 @@ export const Builder = ({ artist, demoCatalog }: Props) => {
                 onClick={() => go(s)}
                 aria-current={state.step === s ? "step" : undefined}
                 className={cn(
-                  "type-label flex h-8 items-center gap-1.5 rounded-full border px-2.5 transition-colors sm:px-3",
+                  "type-label flex h-10 items-center gap-1.5 rounded-full border px-3 transition-colors sm:px-3.5",
                   state.step === s
                     ? "border-volt bg-volt text-void"
                     : "border-graphite text-ash hover:text-bone",
@@ -348,7 +387,7 @@ export const Builder = ({ artist, demoCatalog }: Props) => {
           <button
             type='button'
             onClick={toggleFlat}
-            className='type-label inline-flex items-center gap-1.5 text-ash hover:text-bone'
+            className='type-label inline-flex h-10 items-center gap-1.5 px-2 text-ash hover:text-bone'
           >
             {flat ? (
               <Box className='h-3 w-3' />
@@ -415,7 +454,12 @@ export const Builder = ({ artist, demoCatalog }: Props) => {
               className='lg:pt-10'
             >
               {state.step === "photo" && (
-                <PhotoPanel photo={state.photo} onFile={onFile} />
+                <PhotoPanel
+                  photo={state.photo}
+                  onFile={onFile}
+                  onPreset={onPreset}
+                  onCropping={setCropping}
+                />
               )}
               {state.step === "identity" && (
                 <IdentityPanel state={state} set={set} />
@@ -438,6 +482,9 @@ export const Builder = ({ artist, demoCatalog }: Props) => {
                 <SignaturePanel
                   signed={!!state.signaturePath}
                   onClear={() => set({ signaturePath: "" })}
+                  finish={state.finish}
+                  onFinish={(finish) => set({ finish })}
+                  theme={artist.theme}
                 />
               )}
               {state.step === "issue" && (
@@ -474,7 +521,12 @@ export const Builder = ({ artist, demoCatalog }: Props) => {
                 </p>
               )}
 
-              <div className='mt-8 flex items-center justify-between gap-3'>
+              <div
+                className={cn(
+                  "mt-8 flex items-center justify-between gap-3",
+                  cropping && state.step === "photo" && "hidden"
+                )}
+              >
                 <button
                   type='button'
                   className='btn-ghost'
@@ -486,7 +538,7 @@ export const Builder = ({ artist, demoCatalog }: Props) => {
                 {state.step === "issue" ? (
                   <button
                     type='button'
-                    className='btn-primary h-12 px-7 text-base'
+                    className='btn-primary h-14 px-8 text-base'
                     disabled={!done.issue || !building}
                     onClick={() => void issue()}
                   >
@@ -499,17 +551,21 @@ export const Builder = ({ artist, demoCatalog }: Props) => {
                   <button
                     type='button'
                     className='btn-primary'
-                    disabled={!done[state.step]}
-                    onClick={() => go(nextStep(state.step))}
+                    disabled={state.step !== "photo" && !done[state.step]}
+                    onClick={next}
                   >
-                    {state.step === "signature" ? "Looks good" : "Next"}{" "}
+                    {state.step === "signature"
+                      ? "Looks good"
+                      : state.step === "photo" && !state.photo.previewUrl
+                        ? "Skip, use an icon"
+                        : "Next"}{" "}
                     <ArrowRight className='h-4 w-4' />
                   </button>
                 )}
               </div>
               {state.step === "issue" && !done.issue && (
                 <p className='mt-3 text-right text-sm text-ash'>
-                  {(["photo", "identity", "anthem", "signature"] as const)
+                  {(["identity", "anthem", "signature"] as const)
                     .filter((s) => !done[s])
                     .map((s) => `${STEP_LABEL[s]} isn't done`)
                     .join(" · ")}

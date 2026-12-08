@@ -31,6 +31,8 @@ Set per artist on the card root by `cardVars(theme)`:
 | `--card-paper`  | Same hue, L 95%                                            | Card ground                                |
 | `--card-glow`   | Same hue, L 62%, saturated                                 | Halo while the anthem plays                |
 
+**Matte black.** A fan can pick a matte finish (`withFinish` in `src/lib/color.ts`): paper `#141411`, bone ink and band text, the artist's accent and glow kept. It's stored per license (`Fan.cardFinish`), and `publicLicense()` resolves it, so the card, the floating card and share images all follow. Changeable from the manage page.
+
 Extraction: `themeFromPixels` in `src/lib/color.ts` (48×48 sample, 4-bit buckets, score = count × saturation² × mid-lightness). Gray photos fall back to House (volt).
 
 ## Type
@@ -50,6 +52,8 @@ Layers, back to front: paper → guilloche (security linework, seeded from the l
 Regions (`photo`, `identity`, `anthem`, `signature`) are buttons while building: tap any part of the card to edit it. The active one gets an accent ring.
 
 Public cards never show the full name. The handle takes the big line.
+
+**Photo or icon.** A photo is optional. Fans crop theirs to a square in the builder (drag, zoom), which also shrinks big phone photos before upload. Without one, the card gets one of six icon presets (`src/lib/presets.ts`, drawn to `public/presets` by `npm run presets`).
 
 ### The artist header
 

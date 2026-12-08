@@ -55,7 +55,7 @@ const fieldError = (
 ) => {
   if (!value) return null;
   const r = schema.safeParse(value);
-  return r.success ? null : r.error?.issues[0]?.message ?? null;
+  return r.success ? null : (r.error?.issues[0]?.message ?? null);
 };
 
 const Field = ({

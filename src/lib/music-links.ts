@@ -32,7 +32,7 @@ const PROVIDERS: {
       const id =
         u.hostname === "youtu.be"
           ? u.pathname.slice(1)
-          : u.searchParams.get("v") ?? "";
+          : (u.searchParams.get("v") ?? "");
       return /^[\w-]{6,20}$/.test(id)
         ? `https://www.youtube-nocookie.com/embed/${id}`
         : null;

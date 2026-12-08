@@ -207,7 +207,7 @@ export const Builder = ({ artist, demoCatalog }: Props) => {
       } else {
         const uploaded = state.photo.preset
           ? null
-          : state.photo.uploaded ?? (await uploadRef.current);
+          : (state.photo.uploaded ?? (await uploadRef.current));
         if (!state.photo.preset && state.photo.previewUrl && !uploaded)
           throw new Error(
             "Your photo didn't upload. Go back to step 1 and try again, or pick an icon."

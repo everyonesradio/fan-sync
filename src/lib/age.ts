@@ -75,8 +75,7 @@ export function parseBirthDate(value: string) {
 }
 
 export type AgeCheck =
-  | { ok: true }
-  | { ok: false; reason: "invalid" | "too-young" | "future" };
+  { ok: true } | { ok: false; reason: "invalid" | "too-young" | "future" };
 
 export function checkAge(
   value: string,

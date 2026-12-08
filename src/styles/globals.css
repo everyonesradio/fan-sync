@@ -94,7 +94,8 @@ body {
 
 /* Holographic laminate. Position follows the pointer through --mx / --my. */
 .holo {
-  background: radial-gradient(
+  background:
+    radial-gradient(
       farthest-corner circle at var(--mx, 50%) var(--my, 50%),
       rgba(255, 255, 255, 0.55) 0%,
       rgba(255, 255, 255, 0.1) 25%,

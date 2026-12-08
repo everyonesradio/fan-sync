@@ -83,7 +83,7 @@ export function buildCatalog(
       const existing = best.get(key);
       const rank = ALBUM_RANK[album.album_type] ?? 0;
       const existingRank = existing
-        ? ALBUM_RANK[existing.album.album_type] ?? 0
+        ? (ALBUM_RANK[existing.album.album_type] ?? 0)
         : -1;
 
       if (

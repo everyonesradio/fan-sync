@@ -38,7 +38,7 @@ export const ArtistSearch = ({
     }
   );
   const ensure = api.artists.ensure.useMutation();
-  const results = query.length >= 2 ? data ?? [] : [];
+  const results = query.length >= 2 ? (data ?? []) : [];
 
   const pick = async (spotifyId: string, name: string) => {
     setPicking(spotifyId);

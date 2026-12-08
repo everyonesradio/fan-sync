@@ -90,7 +90,7 @@ export function workspaceFan(fan: Fan, events = 0) {
     photoUrl: fan.profilePicture,
     joinedAt: (fan.timestamp ?? new Date(0)).toISOString(),
     optedIn: consented,
-    optedInAt: consented ? fan.artistOptInAt?.toISOString() ?? null : null,
+    optedInAt: consented ? (fan.artistOptInAt?.toISOString() ?? null) : null,
     name: consented ? fan.fullname : null,
     email: consented ? fan.email : null,
     isPublic: fan.isPublic,

@@ -101,7 +101,7 @@ export const moderationRouter = createTRPCRouter({
         where: { uuid: input.id },
         data: {
           hidden: input.hidden,
-          hiddenReason: input.hidden ? input.reason ?? "moderator" : null,
+          hiddenReason: input.hidden ? (input.reason ?? "moderator") : null,
         },
       });
       await ctx.prisma.report.updateMany({
@@ -140,7 +140,7 @@ export const moderationRouter = createTRPCRouter({
           where: { artistId: artist.id },
         });
       }
-      for (const email of input.claimed ? input.ownerEmails ?? [] : []) {
+      for (const email of input.claimed ? (input.ownerEmails ?? []) : []) {
         await ctx.prisma.artistMember.upsert({
           where: { artistId_email: { artistId: artist.id, email } },
           create: {

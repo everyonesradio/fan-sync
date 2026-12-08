@@ -101,7 +101,7 @@ export async function lookupRelease(
   return {
     title: album?.name ?? "",
     kind: album ? kindOf(album) : "single",
-    coverUrl: album ? pickImage(album.images, 600) ?? null : null,
+    coverUrl: album ? (pickImage(album.images, 600) ?? null) : null,
     releaseDate: date(album?.release_date),
     upc,
     spotifyId: album?.id ?? null,

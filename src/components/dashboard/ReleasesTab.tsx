@@ -216,11 +216,10 @@ const ReleaseForm = ({
           cover: d.cover,
           upc: d.upc,
           spotifyId: d.spotifyId,
-          links: SERVICES.flatMap((s) =>
-            d.links[s.key]?.trim()
-              ? [{ service: s.key, url: d.links[s.key]!.trim() }]
-              : []
-          ),
+          links: SERVICES.flatMap((s) => {
+            const url = d.links[s.key]?.trim();
+            return url ? [{ service: s.key, url }] : [];
+          }),
         });
       }}
     >

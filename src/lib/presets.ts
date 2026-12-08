@@ -22,7 +22,8 @@ export const presetUrl = (id: PhotoPresetId) => `/presets/${id}.png`;
 
 /** The glyph for each preset, drawn on a 512 square in the preset's ink. */
 export function presetSvg(id: PhotoPresetId) {
-  const p = PHOTO_PRESETS.find((x) => x.id === id)!;
+  const p = PHOTO_PRESETS.find((x) => x.id === id);
+  if (!p) throw new Error(`Unknown photo preset: ${id}`);
   const { ground: g, ink: k } = p;
   const glyph: Record<PhotoPresetId, string> = {
     vinyl: `<circle cx="256" cy="256" r="176" fill="${k}"/>

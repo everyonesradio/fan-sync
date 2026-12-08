@@ -69,10 +69,15 @@ export const stubsRouter = createTRPCRouter({
       const shows = stubs
         .map((s) => s.show)
         .sort((a, b) => b.date.getTime() - a.date.getTime());
+      const verifiedFor = (showId: string) => {
+        const stub = stubs.find((x) => x.showId === showId);
+        if (!stub) throw new Error(`No stub for show ${showId}`);
+        return stub.verified;
+      };
       return {
         stubs: shows.map((s) => ({
           ...publicShow(s),
-          verified: stubs.find((x) => x.showId === s.id)!.verified,
+          verified: verifiedFor(s.id),
         })),
         stats: stubStats(shows),
       };

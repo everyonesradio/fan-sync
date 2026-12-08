@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 // ** React/Next.js Imports
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 // ** Third-Party Imports
 import { Download, X } from "lucide-react";
@@ -146,18 +146,22 @@ const FanDrawer = ({
 }) => {
   const fan = api.dashboard.fan.useQuery({ slug, licenseId: id });
   const f = fan.data;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   return (
     <div
       className='fixed inset-0 z-50 flex justify-end bg-void/70'
       role='dialog'
       aria-modal='true'
       aria-label='Fan details'
-      onClick={onClose}
     >
-      <div
-        className='h-full w-full max-w-md overflow-y-auto border-l border-graphite bg-carbon p-6'
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div aria-hidden className='absolute inset-0' onClick={onClose} />
+      <div className='relative h-full w-full max-w-md overflow-y-auto border-l border-graphite bg-carbon p-6'>
         <button
           type='button'
           className='ml-auto flex h-9 w-9 items-center justify-center rounded-full hover:bg-graphite'

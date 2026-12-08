@@ -141,7 +141,9 @@ export const PrivatePlayer = ({
           setTime(e.currentTarget.currentTime);
           if (Date.now() - lastReport.current > 10_000) flush();
         }}
-      />
+      >
+        <track kind='captions' />
+      </audio>
       <ol className='panel divide-y divide-graphite'>
         {tracks.map((t, i) => {
           const active = current?.trackId === t.id;

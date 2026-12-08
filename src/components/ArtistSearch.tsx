@@ -125,6 +125,12 @@ export const ArtistSearch = ({
                 aria-selected={i === cursor}
                 onMouseEnter={() => setCursor(i)}
                 onClick={() => void pick(r.spotifyId, r.name)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    void pick(r.spotifyId, r.name);
+                  }
+                }}
                 className={cn(
                   "flex cursor-pointer items-center gap-4 rounded-xl px-3 py-2.5 transition-colors",
                   i === cursor && "bg-graphite"

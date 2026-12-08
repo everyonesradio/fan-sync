@@ -15,7 +15,6 @@
     "prebuild": "prisma generate",
     "db:push": "prisma db push",
     "check:previews": "tsx scripts/check-previews.ts",
-    "migrate:legacy": "SKIP_ENV_VALIDATION=1 tsx scripts/migrate-legacy-fans.ts",
     "type-check": "tsc --noEmit"
   },
   "dependencies": {

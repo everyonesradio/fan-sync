@@ -48,8 +48,9 @@ export const ShowPicker = ({
     <section>
       <p className='type-label text-ash'>Shows you&apos;ve been to</p>
       <p className='mt-1 text-sm text-ash'>
-        Tick the {artistName} shows you were at. Each one becomes a stub on your
-        license. {claimed > 0 && `${claimed} so far.`}
+        Tick the {artistName} shows you were at. Each one shows up on your
+        license.
+        {claimed > 0 && `${claimed} so far.`}
       </p>
       <input
         className='field mt-3 h-11'

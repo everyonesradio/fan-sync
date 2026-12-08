@@ -39,7 +39,7 @@ const LinkArtist = ({ slug, name }: { slug: string; name: string }) => {
   return (
     <div className='max-w-xl space-y-5'>
       <p className='text-ash'>
-        Fans claim the shows they went to and get a stub on their license. You
+        Fans add the shows they went to and they show up on their license. You
         see who was in the room. First, pick your artist on setlist.fm, where
         the show list comes from.
       </p>
@@ -117,7 +117,7 @@ const Shows = ({ slug, data }: { slug: string; data: Data }) => {
   return (
     <div className='space-y-8'>
       <div className='grid gap-4 sm:grid-cols-3'>
-        <Stat label='Stubs claimed' value={data.stubs} />
+        <Stat label='Shows added by fans' value={data.stubs} />
         <Stat
           label='Shows with fans'
           value={claimedShows}
@@ -209,7 +209,7 @@ const Shows = ({ slug, data }: { slug: string; data: Data }) => {
         type='button'
         className='text-sm text-ash hover:text-signal'
         onClick={() => {
-          if (confirm("Unlink setlist.fm? Claimed stubs stay."))
+          if (confirm("Unlink setlist.fm? Shows fans already added stay."))
             unlink.mutate({ artistSlug: slug, mbid: null });
         }}
       >

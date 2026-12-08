@@ -26,9 +26,9 @@ Sign-in is a mock until Clerk lands (see `docs/adr/0004-artist-dashboard-members
 - [ ] Release-day emails run on **Vercel Schedules** (beta): `release-day-emails`, hourly at :05, calling the private function `api/schedules/release-day`. Static schedules start active in production. Check the project's **Schedules** tab after the first production deploy, and use **Run Schedule** to test it.
 - [ ] Artists add releases under Dashboard → Releases. "Fill from a link" takes a Spotify album link or a UPC and finds the same UPC on Apple Music and Deezer. Unreleased music often isn't listed anywhere yet, so they may type it in by hand.
 
-## Stubs
+## Shows
 
-- [ ] Get a setlist.fm API key (api.setlist.fm, free for non-commercial use: check the terms before charging an artist for Stubs) and set `SETLISTFM_API_KEY` in Vercel.
+- [ ] Get a setlist.fm API key (api.setlist.fm, free for non-commercial use: check the terms before charging an artist for Shows) and set `SETLISTFM_API_KEY` in Vercel.
 - [ ] `npm run db:push` adds `Show` and `Stub`.
 - [ ] The artist links their setlist.fm artist under Dashboard → Shows. That pulls their last ~100 shows. After that, the `show-sync` schedule refreshes linked artists daily at 04:17 UTC. setlist.fm answers are held in Vercel's Runtime Cache for 6 hours, which keeps us inside its daily quota.
 

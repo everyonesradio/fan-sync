@@ -2,10 +2,11 @@
 
 // ** React/Next.js Imports
 import Link from "next/link";
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 // ** Third-Party Imports
 import {
+  ArrowLeft,
   Camera,
   Check,
   ImageUp,
@@ -17,10 +18,13 @@ import {
 
 // ** Custom Components, Hooks, Utils, etc.
 import { checkAge } from "@/lib/age";
+import { withFinish, type CardFinish, type CardTheme } from "@/lib/color";
 import { fields } from "@/lib/license-schema";
+import { PHOTO_PRESETS, presetUrl, type PhotoPresetId } from "@/lib/presets";
 import type { Catalog } from "@/types/catalog";
 import { cn } from "@lib/utils";
 
+import { PhotoCropper } from "./PhotoCropper";
 import type { BuilderState, PhotoState } from "./state";
 import type { PlayerState } from "./useAnthemPlayer";
 
@@ -80,27 +84,94 @@ const Field = ({
 
 /* ---------------------------------- Photo --------------------------------- */
 
+/** We shrink big photos ourselves; past this a phone is likely to run out of memory. */
+const MAX_PICK_BYTES = 40 * 1024 * 1024;
+/** The server's limit, which only matters when we can't open the file to shrink it. */
+const MAX_RAW_BYTES = 8 * 1024 * 1024;
+const MB = (n: number) => `${Math.round(n / 1024 / 1024)} MB`;
+const looksLikePhoto = (f: File) =>
+  f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name);
+
 export const PhotoPanel = ({
   photo,
   onFile,
+  onPreset,
+  onCropping,
 }: {
   photo: PhotoState;
+  /** A ready-to-upload photo: cropped, or as picked when we can't open it. */
   onFile: (file: File) => void;
+  onPreset: (id: PhotoPresetId) => void;
+  /** The step's Back/Next row hides while the cropper has its own buttons. */
+  onCropping?: (on: boolean) => void;
 }) => {
   const input = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
+  const [pickError, setPickError] = useState<string | null>(null);
+
+  useEffect(() => onCropping?.(!!cropSrc), [cropSrc, onCropping]);
+
+  const closeCrop = () => {
+    if (cropSrc) URL.revokeObjectURL(cropSrc);
+    setCropSrc(null);
+  };
 
   const take = (files: FileList | null) => {
     const file = files?.[0];
-    if (file) onFile(file);
+    if (input.current) input.current.value = "";
+    if (camera.current) camera.current.value = "";
+    if (!file) return;
+    setPickError(null);
+    if (!looksLikePhoto(file))
+      return setPickError(
+        "That file isn't a photo. Use a JPG, PNG, WebP or HEIC."
+      );
+    if (file.size > MAX_PICK_BYTES)
+      return setPickError(
+        `That photo is ${MB(file.size)}, over our ${MB(MAX_PICK_BYTES)} limit. Take a screenshot of it or export a smaller copy, then try again.`
+      );
+    // Open it to crop. Browsers that can't decode it (HEIC outside Safari)
+    // send it as is, and the server crops it square.
+    const url = URL.createObjectURL(file);
+    const probe = new Image();
+    probe.onload = () => setCropSrc(url);
+    probe.onerror = () => {
+      URL.revokeObjectURL(url);
+      if (file.size > MAX_RAW_BYTES)
+        return setPickError(
+          `This browser can't open that photo to shrink it, and it's over ${MB(MAX_RAW_BYTES)}. Export it as a JPG or take a screenshot of it.`
+        );
+      onFile(file);
+    };
+    probe.src = url;
   };
+
+  if (cropSrc)
+    return (
+      <div>
+        <PanelTitle kicker='Step 1' title='Frame it'>
+          Drag to move, zoom to fill the square. This is exactly what goes on
+          the card.
+        </PanelTitle>
+        <PhotoCropper
+          src={cropSrc}
+          onCancel={closeCrop}
+          onDone={(file) => {
+            closeCrop();
+            onFile(file);
+          }}
+        />
+      </div>
+    );
+
+  const error = pickError ?? photo.error;
 
   return (
     <div>
       <PanelTitle kicker='Step 1' title='Your photo'>
-        Square works best. Your face, your cat, your vinyl shelf. It&apos;s your
-        license.
+        Your face, your cat, your vinyl shelf. Or skip it and pick an icon.
       </PanelTitle>
       <div
         onDragOver={(e) => {
@@ -115,7 +186,8 @@ export const PhotoPanel = ({
         }}
         className={cn(
           "flex flex-col items-center gap-4 rounded-2xl border-2 border-dashed border-graphite p-6 text-center transition-colors",
-          drag && "border-volt bg-volt/5"
+          drag && "border-volt bg-volt/5",
+          error && "border-signal/60"
         )}
       >
         <div className='flex flex-wrap justify-center gap-2'>
@@ -125,7 +197,9 @@ export const PhotoPanel = ({
             onClick={() => input.current?.click()}
           >
             <ImageUp className='h-4 w-4' />{" "}
-            {photo.previewUrl ? "Pick another" : "Choose a photo"}
+            {photo.previewUrl && !photo.preset
+              ? "Pick another"
+              : "Choose a photo"}
           </button>
           <button
             type='button'
@@ -136,12 +210,13 @@ export const PhotoPanel = ({
           </button>
         </div>
         <p className='text-sm text-ash'>
-          or drop it here · JPG, PNG, HEIC up to 8 MB
+          or drop it here · JPG, PNG, WebP or HEIC. Big photos are shrunk for
+          you, and you crop it next.
         </p>
         <input
           ref={input}
           type='file'
-          accept='image/*'
+          accept='image/*,.heic,.heif'
           className='hidden'
           onChange={(e) => take(e.target.files)}
         />
@@ -155,20 +230,58 @@ export const PhotoPanel = ({
         />
       </div>
       <p className='mt-3 min-h-5 text-sm' aria-live='polite'>
-        {photo.uploading && (
+        {error ? (
+          <span role='alert' className='text-signal'>
+            {error}
+          </span>
+        ) : photo.uploading ? (
           <span className='inline-flex items-center gap-2 text-ash'>
             <Loader2 className='h-4 w-4 animate-spin' /> Uploading. Keep going,
             we&apos;ll finish in the background.
           </span>
-        )}
-        {photo.uploaded && !photo.uploading && (
+        ) : photo.uploaded ? (
           <span className='inline-flex items-center gap-2 text-volt'>
             <Check className='h-4 w-4' /> Photo locked in. We strip location
             data from it.
           </span>
-        )}
-        {photo.error && <span className='text-signal'>{photo.error}</span>}
+        ) : null}
       </p>
+
+      <fieldset className='mt-5'>
+        <legend className='type-label mb-3 text-ash'>
+          No photo? Pick an icon
+        </legend>
+        <div className='grid grid-cols-6 gap-2'>
+          {PHOTO_PRESETS.map((p) => {
+            const on = photo.preset === p.id;
+            return (
+              <button
+                key={p.id}
+                type='button'
+                aria-pressed={on}
+                aria-label={p.label}
+                title={p.label}
+                onClick={() => {
+                  setPickError(null);
+                  onPreset(p.id);
+                }}
+                className={cn(
+                  "aspect-square overflow-hidden rounded-xl border-2 transition-[border-color,transform] active:scale-95",
+                  on
+                    ? "border-volt"
+                    : "border-transparent hover:border-graphite"
+                )}
+              >
+                <img
+                  src={presetUrl(p.id)}
+                  alt=''
+                  className='h-full w-full object-cover'
+                />
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
     </div>
   );
 };
@@ -257,15 +370,51 @@ export const AnthemPanel = ({
   onToggle: () => void;
 }) => {
   const [q, setQ] = useState("");
+  const [view, setView] = useState<"albums" | "songs">("albums");
+  const [album, setAlbum] = useState<string | null>(null);
+
+  // One tile per release, newest first, with its cover and track count.
+  const albums = useMemo(() => {
+    const byName = new Map<
+      string,
+      {
+        name: string;
+        year: string;
+        type: string;
+        cover?: string;
+        count: number;
+      }
+    >();
+    for (const t of catalog) {
+      const a = byName.get(t.album_name);
+      if (a) a.count += 1;
+      else
+        byName.set(t.album_name, {
+          name: t.album_name,
+          year: t.release_date.slice(0, 4),
+          type: t.album_type,
+          cover: t.images[1]?.url ?? t.images[0]?.url,
+          count: 1,
+        });
+    }
+    return [...byName.values()].sort((a, b) => b.year.localeCompare(a.year));
+  }, [catalog]);
+
+  const needle = q.trim().toLowerCase();
   const filtered = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    if (!needle) return catalog;
-    return catalog.filter(
-      (t) =>
-        t.name.toLowerCase().includes(needle) ||
-        t.album_name.toLowerCase().includes(needle)
-    );
-  }, [catalog, q]);
+    if (needle)
+      return catalog.filter(
+        (t) =>
+          t.name.toLowerCase().includes(needle) ||
+          t.album_name.toLowerCase().includes(needle)
+      );
+    if (album) return catalog.filter((t) => t.album_name === album);
+    return catalog;
+  }, [catalog, needle, album]);
+
+  // Searching always shows songs; a picked album shows its songs.
+  const showAlbums =
+    view === "albums" && !needle && !album && albums.length > 1;
 
   return (
     <div className='flex min-h-0 flex-col'>
@@ -289,6 +438,44 @@ export const AnthemPanel = ({
           onChange={(e) => setQ(e.target.value)}
         />
       </label>
+
+      <div
+        className='mb-3 flex items-center gap-2'
+        role='group'
+        aria-label='Browse by'
+      >
+        {(["albums", "songs"] as const).map((v) => (
+          <button
+            key={v}
+            type='button'
+            aria-pressed={view === v && !album}
+            onClick={() => {
+              setView(v);
+              setAlbum(null);
+            }}
+            className={cn(
+              "type-label h-10 rounded-full border px-4 transition-colors",
+              view === v && !album
+                ? "border-volt bg-volt text-void"
+                : "border-graphite text-ash hover:text-bone"
+            )}
+          >
+            {v === "albums"
+              ? `Albums · ${albums.length}`
+              : `Songs · ${catalog.length}`}
+          </button>
+        ))}
+        {album && !needle && (
+          <button
+            type='button'
+            onClick={() => setAlbum(null)}
+            className='type-label ml-auto inline-flex h-10 min-w-0 items-center gap-1 text-ash hover:text-bone'
+          >
+            <ArrowLeft className='h-3.5 w-3.5 shrink-0' />
+            <span className='truncate'>All albums</span>
+          </button>
+        )}
+      </div>
 
       {selected && (
         <div className='mb-3 flex items-center gap-3 rounded-xl border border-volt/40 bg-volt/5 px-3 py-2 text-sm'>
@@ -333,55 +520,103 @@ export const AnthemPanel = ({
         </div>
       )}
 
-      <ul
-        className='scrollbar-hide -mx-2 max-h-[46vh] overflow-y-auto px-2 lg:max-h-[52vh]'
-        aria-label='Songs'
-      >
-        {loading &&
-          Array.from({ length: 6 }, (_, i) => (
-            <li
-              key={i}
-              className='my-1 h-14 animate-pulse rounded-xl bg-carbon'
-            />
-          ))}
-        {!loading && filtered.length === 0 && (
-          <li className='py-8 text-center text-ash'>
-            {catalog.length === 0
-              ? "We couldn't load this catalog. Try again in a minute."
-              : `Nothing matches “${q}”.`}
-          </li>
-        )}
-        {filtered.map((t) => {
-          const on = selected?.id === t.id;
-          return (
-            <li key={t.id}>
-              <button
-                type='button'
-                onClick={() => onPick(t)}
-                aria-pressed={on}
-                className={cn(
-                  "my-0.5 flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-carbon",
-                  on && "bg-carbon ring-1 ring-volt"
-                )}
-              >
-                <img
-                  src={t.images[2]?.url ?? t.images[0]?.url}
-                  alt=''
-                  loading='lazy'
-                  className='h-11 w-11 shrink-0 rounded-md bg-graphite object-cover'
-                />
-                <span className='min-w-0 flex-1'>
-                  <span className='block truncate font-semibold'>{t.name}</span>
-                  <span className='block truncate text-sm text-ash'>
-                    {t.album_name} · {t.release_date.slice(0, 4)}
+      {album && !needle && (
+        <p className='type-display mb-2 truncate text-2xl'>{album}</p>
+      )}
+
+      {showAlbums ? (
+        <ul
+          className='scrollbar-hide -mx-2 grid max-h-[46vh] grid-cols-3 gap-3 overflow-y-auto px-2 pb-2 lg:max-h-[52vh]'
+          aria-label='Albums'
+        >
+          {albums.map((a) => {
+            const has = selected?.album_name === a.name;
+            return (
+              <li key={a.name}>
+                <button
+                  type='button'
+                  onClick={() => setAlbum(a.name)}
+                  className='group block w-full text-left'
+                >
+                  <span className='relative block aspect-square overflow-hidden rounded-lg bg-carbon'>
+                    {a.cover && (
+                      <img
+                        src={a.cover}
+                        alt=''
+                        loading='lazy'
+                        className='h-full w-full object-cover transition-transform group-hover:scale-105'
+                      />
+                    )}
+                    {has && (
+                      <span className='absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-volt text-void'>
+                        <Check className='h-3.5 w-3.5' />
+                      </span>
+                    )}
                   </span>
-                </span>
-                {on && <Check className='h-4 w-4 shrink-0 text-volt' />}
-              </button>
+                  <span className='mt-1.5 block truncate text-sm font-semibold'>
+                    {a.name}
+                  </span>
+                  <span className='block truncate text-xs text-ash'>
+                    {a.year} · {a.count} {a.count === 1 ? "song" : "songs"}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <ul
+          className='scrollbar-hide -mx-2 max-h-[46vh] overflow-y-auto px-2 lg:max-h-[52vh]'
+          aria-label='Songs'
+        >
+          {loading &&
+            Array.from({ length: 6 }, (_, i) => (
+              <li
+                key={i}
+                className='my-1 h-14 animate-pulse rounded-xl bg-carbon'
+              />
+            ))}
+          {!loading && filtered.length === 0 && (
+            <li className='py-8 text-center text-ash'>
+              {catalog.length === 0
+                ? "We couldn't load this catalog. Try again in a minute."
+                : `Nothing matches “${q}”.`}
             </li>
-          );
-        })}
-      </ul>
+          )}
+          {filtered.map((t) => {
+            const on = selected?.id === t.id;
+            return (
+              <li key={t.id}>
+                <button
+                  type='button'
+                  onClick={() => onPick(t)}
+                  aria-pressed={on}
+                  className={cn(
+                    "my-0.5 flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-carbon",
+                    on && "bg-carbon ring-1 ring-volt"
+                  )}
+                >
+                  <img
+                    src={t.images[2]?.url ?? t.images[0]?.url}
+                    alt=''
+                    loading='lazy'
+                    className='h-11 w-11 shrink-0 rounded-md bg-graphite object-cover'
+                  />
+                  <span className='min-w-0 flex-1'>
+                    <span className='block truncate font-semibold'>
+                      {t.name}
+                    </span>
+                    <span className='block truncate text-sm text-ash'>
+                      {t.album_name} · {t.release_date.slice(0, 4)}
+                    </span>
+                  </span>
+                  {on && <Check className='h-4 w-4 shrink-0 text-volt' />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 };
@@ -391,24 +626,78 @@ export const AnthemPanel = ({
 export const SignaturePanel = ({
   signed,
   onClear,
+  finish,
+  onFinish,
+  theme,
 }: {
   signed: boolean;
   onClear: () => void;
+  finish: CardFinish;
+  onFinish: (finish: CardFinish) => void;
+  /** The artist's colors, for the swatch. */
+  theme: CardTheme;
 }) => (
   <div>
     <PanelTitle kicker='Step 4' title='Sign it'>
-      Sign right on the card, on the dotted line. Finger, mouse or pen.
+      Sign on the dotted line, with a finger, mouse or pen.
     </PanelTitle>
-    <div className='flex gap-2'>
-      <button
-        type='button'
-        className='btn-ghost'
-        onClick={onClear}
-        disabled={!signed}
-      >
-        Clear
-      </button>
-    </div>
+    <p className='-mt-2 mb-4 max-w-md text-sm text-ash'>
+      Like the signature on an ID, it makes the license yours. It&apos;s printed
+      on your card and its share images, and isn&apos;t used for anything else.
+    </p>
+    <button
+      type='button'
+      className='btn-ghost'
+      onClick={onClear}
+      disabled={!signed}
+    >
+      Clear signature
+    </button>
+
+    <fieldset className='mt-8'>
+      <legend className='type-label mb-3 text-ash'>Card finish</legend>
+      <div className='grid grid-cols-2 gap-3'>
+        {(
+          [
+            ["artist", "Artist colors", theme.paper, theme.accent],
+            [
+              "matte",
+              "Matte black",
+              withFinish(theme, "matte").paper,
+              theme.accent,
+            ],
+          ] as const
+        ).map(([id, label, paper, accent]) => (
+          <button
+            key={id}
+            type='button'
+            aria-pressed={finish === id}
+            onClick={() => onFinish(id)}
+            className={cn(
+              "flex min-h-14 items-center gap-3 rounded-xl border-2 px-3 py-2 text-left font-semibold transition-colors",
+              finish === id
+                ? "border-volt bg-volt/5"
+                : "border-graphite hover:border-ash"
+            )}
+          >
+            <span
+              aria-hidden
+              className='relative h-9 w-6 shrink-0 overflow-hidden rounded-[5px] ring-1 ring-bone/20'
+              style={{ background: paper }}
+            >
+              <span
+                className='absolute inset-x-0 top-0 h-3'
+                style={{ background: accent }}
+              />
+            </span>
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className='mt-2 text-sm text-ash'>
+        You can change it later from your manage link.
+      </p>
+    </fieldset>
   </div>
 );
 

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { contrast, HOUSE_THEME, themeFromPixels } from "@/lib/color";
+import {
+  contrast,
+  HOUSE_THEME,
+  themeFromPixels,
+  withFinish,
+} from "@/lib/color";
 import {
   formatFollowers,
   formatLicenseNumber,
@@ -38,5 +43,26 @@ describe("formatting", () => {
     expect(formatSerial(1204)).toBe("001204");
     expect(formatSerial(null)).toBe("PENDING");
     expect(formatFollowers(48_200)).toBe("48K");
+  });
+});
+
+describe("withFinish", () => {
+  const theme = {
+    accent: "#E2852F",
+    ink: "#2B1406",
+    paper: "#FBF1E8",
+    glow: "#F0A060",
+  };
+  it("keeps the artist's colors by default", () => {
+    expect(withFinish(theme, null)).toBe(theme);
+    expect(withFinish(theme, "artist")).toBe(theme);
+  });
+  it("matte keeps the accent and glow on near-black paper", () => {
+    const m = withFinish(theme, "matte");
+    expect(m.accent).toBe(theme.accent);
+    expect(m.glow).toBe(theme.glow);
+    expect(m.paper).toBe("#141411");
+    expect(m.band).toBe(m.ink);
+    expect(contrast(m.ink, m.paper)).toBeGreaterThanOrEqual(7);
   });
 });

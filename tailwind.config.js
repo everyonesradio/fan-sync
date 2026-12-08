@@ -21,6 +21,8 @@ module.exports = {
           ink: mix("--card-ink"),
           paper: mix("--card-paper"),
           glow: mix("--card-glow"),
+          band: mix("--card-band"),
+          "on-accent": mix("--card-on-accent"),
         },
       },
       fontFamily: {

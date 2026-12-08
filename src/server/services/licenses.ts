@@ -2,7 +2,7 @@
 import type { Artist, Fan } from "@prisma/client";
 
 // ** Custom Components, Hooks, Utils, etc.
-import { HOUSE_THEME } from "@/lib/color";
+import { HOUSE_THEME, withFinish } from "@/lib/color";
 
 /**
  * What anyone with a license link, or anyone browsing explore, may see.
@@ -31,13 +31,14 @@ export function publicLicense(fan: Fan, artist?: Artist | null) {
       : null,
     issuedAt: (fan.timestamp ?? new Date(0)).toISOString(),
     isPublic: fan.isPublic,
+    finish: fan.cardFinish === "matte" ? "matte" : "artist",
     artist: artist
       ? {
           slug: artist.slug,
           name: artist.name,
           imageUrl: artist.headerImageUrl ?? artist.imageUrl,
           claimed: artist.claimed,
-          theme: artist.theme ?? HOUSE_THEME,
+          theme: withFinish(artist.theme ?? HOUSE_THEME, fan.cardFinish),
         }
       : null,
   };

@@ -50,22 +50,22 @@ One Atlas cluster, two databases:
 
 ## Environment variables
 
-| Variable                                                 | Needed for                                                                                                        |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                                           | MongoDB. Production uses `FanSync` and everything else uses `FanSync_staging` (above).                            |
-| `APP_SECRET`                                             | Signs edit tokens, sessions and listen links. 32+ random characters.                                              |
-| `NEXT_PUBLIC_BASE_URL`                                   | Absolute links in emails and share images.                                                                        |
-| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`             | Artist search, catalog, anthems, filling in releases.                                                             |
-| `SENDGRID_API_KEY`, `DEFAULT_MAIL_FROM`                  | Welcome, lost-link, release-day and perk emails.                                                                  |
-| `MAIL_POSTAL_ADDRESS`                                    | The postal address CAN-SPAM requires in every marketing email.                                                    |
-| `BLOB_READ_WRITE_TOKEN`                                  | Fan photos (public Blob store). The store connection sets it on Vercel.                                           |
-| `PRIVATE_BLOB_READ_WRITE_TOKEN`                          | Uploaded audio for private listens (private Blob store, connected with prefix `PRIVATE`). Links work without it.  |
-| `SETLISTFM_API_KEY`                                      | Shows.                                                                                                            |
-| `ADMIN_SECRET`                                           | `moderation.*` and claiming an artist for a team.                                                                 |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Optional bot check when a fan issues a license.                                                                   |
-| `MOCK_LOGIN`                                             | Mock dashboard sign-in until Clerk. On everywhere except production. `true` turns it on in production for a demo. |
-| `PREVIEW_PROVIDERS`                                      | Song preview sources, in order. Defaults to `spotify`. See `docs/previews.md`.                                    |
-| `ALLOW_PROD_DB`                                          | Escape hatch for the production database guard. Never set it in Vercel.                                           |
+| Variable                                                 | Needed for                                                                                                            |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                           | MongoDB. Production uses `FanSync` and everything else uses `FanSync_staging` (above).                                |
+| `APP_SECRET`                                             | Signs edit tokens, sessions and listen links. 32+ random characters.                                                  |
+| `NEXT_PUBLIC_BASE_URL`                                   | Absolute links in emails and share images.                                                                            |
+| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`             | Artist search, catalog, anthems, filling in releases.                                                                 |
+| `SENDGRID_API_KEY`, `DEFAULT_MAIL_FROM`                  | Welcome, lost-link, release-day and perk emails.                                                                      |
+| `MAIL_POSTAL_ADDRESS`                                    | The postal address CAN-SPAM requires in every marketing email.                                                        |
+| `BLOB_READ_WRITE_TOKEN`                                  | Fan photos (public Blob store). The store connection sets it on Vercel.                                               |
+| `PRIVATE_BLOB_READ_WRITE_TOKEN`                          | Uploaded audio for private listens (private Blob store, connected with prefix `PRIVATE_BLOB`). Links work without it. |
+| `SETLISTFM_API_KEY`                                      | Shows.                                                                                                                |
+| `ADMIN_SECRET`                                           | `moderation.*` and claiming an artist for a team.                                                                     |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Optional bot check when a fan issues a license.                                                                       |
+| `MOCK_LOGIN`                                             | Mock dashboard sign-in until Clerk. On everywhere except production. `true` turns it on in production for a demo.     |
+| `PREVIEW_PROVIDERS`                                      | Song preview sources, in order. Defaults to `spotify`. See `docs/previews.md`.                                        |
+| `ALLOW_PROD_DB`                                          | Escape hatch for the production database guard. Never set it in Vercel.                                               |
 
 ## How it fits together
 

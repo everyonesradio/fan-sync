@@ -150,11 +150,11 @@ export const CardFront = ({
       <div className='relative flex h-full flex-col p-[5cqw]'>
         <header className='flex items-start justify-between'>
           <div className='min-w-0'>
-            <p className='type-label text-[2.6cqw] text-card-paper mix-blend-difference'>
+            <p className='type-label text-[2.6cqw] text-card-band mix-blend-difference'>
               Fan license
             </p>
             <p
-              className='type-display mt-[1cqw] line-clamp-2 text-card-paper [text-shadow:0_0.4cqw_2cqw_rgba(0,0,0,0.35)]'
+              className='type-display mt-[1cqw] line-clamp-2 text-card-band [text-shadow:0_0.4cqw_2cqw_rgba(0,0,0,0.35)]'
               style={{ fontSize: `${nameSize(data.artist.name)}cqw` }}
             >
               {data.artist.name}
@@ -164,8 +164,8 @@ export const CardFront = ({
             className={cn(
               "type-label shrink-0 rounded-full px-[2.2cqw] py-[0.9cqw] text-[2.2cqw]",
               data.artist.claimed
-                ? "bg-card-accent text-card-ink"
-                : "border-[0.3cqw] border-card-paper text-card-paper"
+                ? "bg-card-accent text-card-on-accent"
+                : "border-[0.3cqw] border-card-band text-card-band"
             )}
             title={
               data.artist.claimed

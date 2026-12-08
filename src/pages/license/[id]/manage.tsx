@@ -127,6 +127,12 @@ const Manage = () => {
               <section className='panel divide-y divide-graphite'>
                 {[
                   {
+                    key: "matte" as const,
+                    title: "Matte black card",
+                    body: `Black paper with ${l.artist?.name ?? "the artist"}'s accent.`,
+                    value: l.finish === "matte",
+                  },
+                  {
                     key: "isPublic" as const,
                     title: "Show on explore",
                     body: "Photo, handle, city, anthem and signature. Never email or name.",
@@ -159,7 +165,9 @@ const Manage = () => {
                       update.mutate({
                         id: id!,
                         token: token!,
-                        [row.key]: !row.value,
+                        ...(row.key === "matte"
+                          ? { finish: row.value ? "artist" : "matte" }
+                          : { [row.key]: !row.value }),
                       })
                     }
                     className='flex w-full items-center gap-4 p-5 text-left'

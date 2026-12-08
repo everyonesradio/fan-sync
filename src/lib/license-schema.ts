@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+import { CARD_FINISHES } from "./color";
+import { PRESET_IDS } from "./presets";
+
 /** Shared by the builder (instant feedback) and the server (the real check). */
 export const fields = {
   name: z
@@ -50,7 +53,11 @@ export const createLicenseInput = z.object({
   city: fields.city,
   email: fields.email,
   birthDate: fields.birthDate,
-  photo: z.object({ url: z.string().url(), path: z.string().max(80) }),
+  /** An uploaded photo, or one of the icon presets. */
+  photo: z.union([
+    z.object({ url: z.string().url(), path: z.string().max(80) }),
+    z.object({ preset: z.enum(PRESET_IDS) }),
+  ]),
   signaturePath,
   anthem: anthemInput,
   acceptTerms: z.literal(true, { error: "Accept the terms to continue" }),
@@ -58,6 +65,7 @@ export const createLicenseInput = z.object({
   /** Share name & email with the artist's team. Only honoured for claimed artists. */
   artistOptIn: z.boolean().default(false),
   isPublic: z.boolean(),
+  finish: z.enum(CARD_FINISHES).default("artist"),
   bot: z.object({
     honeypot: z.string().max(200).optional(),
     startedAt: z.number(),

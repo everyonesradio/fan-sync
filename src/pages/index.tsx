@@ -2,12 +2,10 @@
 import Link from "next/link";
 import React from "react";
 
-// ** Third-Party Imports
-import { motion } from "motion/react";
-
 // ** Custom Components, Hooks, Utils, etc.
 import { ArtistSearch } from "@/components/ArtistSearch";
-import { FloatingLicense, LicenseCard } from "@/components/license";
+import { type DeckCard, LicenseDeck } from "@/components/landing/LicenseDeck";
+import { FloatingLicense } from "@/components/license";
 import Meta from "@/components/Meta";
 import { Page } from "@/components/shell/Layout";
 import {
@@ -17,49 +15,78 @@ import {
   demoCard,
 } from "@/fixtures/demo";
 
-const fan = [
-  {
-    theme: DEMO_THEMES[2].theme,
-    artist: "Tems",
+const fan = (
+  n: number,
+  artist: string,
+  theme: (typeof DEMO_THEMES)[number]["theme"],
+  who: { name: string; user: string; city: string; hue: number },
+  claimed = false
+): DeckCard => ({
+  data: demoCard({
+    id: `DEMO${n}`,
+    number: n,
+    name: who.name,
+    username: who.user,
+    city: who.city,
+    photoUrl: demoAvatar(who.hue),
+    artist: { name: artist, imageUrl: null, claimed, theme },
+  }),
+  caption: `Fan #${n.toLocaleString("en-US")} of ${artist} · ${who.city}`,
+});
+
+const DECK: DeckCard[] = [
+  { data: demoCard(), caption: "Fan #1,204 of SGaWD · Lagos" },
+  fan(88, "Tems", DEMO_THEMES[2].theme, {
     name: "Kemi A.",
     user: "kemi.wav",
     city: "London",
-    n: 88,
     hue: 200,
-    rotate: -9,
-    x: "-38%",
-  },
-  {
-    theme: DEMO_THEMES[1].theme,
-    artist: "SGaWD",
-    name: "Ada Okafor",
-    user: "adaokafor",
-    city: "Lagos",
-    n: 1204,
-    hue: 20,
-    rotate: 0,
-    x: "0%",
-  },
-  {
-    theme: DEMO_THEMES[3].theme,
-    artist: "Kaytranada",
-    name: "Jules M.",
-    user: "julesm",
-    city: "Montréal",
-    n: 4410,
-    hue: 290,
-    rotate: 9,
-    x: "38%",
-  },
+  }),
+  fan(
+    4410,
+    "Kaytranada",
+    DEMO_THEMES[3].theme,
+    { name: "Jules M.", user: "julesm", city: "Montréal", hue: 290 },
+    true
+  ),
+  fan(312, "Little Simz", DEMO_THEMES[4].theme, {
+    name: "Theo R.",
+    user: "theo.r",
+    city: "Toronto",
+    hue: 120,
+  }),
 ];
+
+/** What every license carries. The editorial strip from the v0 redesign. */
+const SPECS = [
+  ["Number", "Yours for good. Fan #12 beats fan #12,000."],
+  ["Anthem", "The song that made you a fan, on the card."],
+  ["Signature", "Signed with your finger, inked in their color."],
+  ["Colors", "Pulled from the artist's photo. No two artists match."],
+] as const;
+
+const STEPS = [
+  [
+    "Pick anyone",
+    "Search any artist on Spotify. Their colors and photo become your card.",
+  ],
+  [
+    "Build it live",
+    "Photo, name, anthem, signature. The card fills in as you go.",
+  ],
+  [
+    "Get it stamped",
+    "Your number is stamped on, then post it, print it, keep it.",
+  ],
+] as const;
 
 const Home = () => (
   <Page>
     <Meta />
-    <section className='relative mx-auto grid max-w-6xl items-center gap-12 px-5 pt-6 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:pt-14'>
+    <section className='relative mx-auto grid max-w-6xl items-center gap-10 px-5 pt-6 sm:px-8 lg:grid-cols-[1fr_1.05fr] lg:pt-12'>
       <div className='relative z-10'>
         <p className='type-label text-volt'>Fan licenses for any artist</p>
-        <h1 className='type-display mt-4 text-[17vw] sm:text-8xl lg:text-[8.5rem]'>
+        <h1 className='type-display mt-4 text-[16vw] sm:text-8xl lg:text-[7.5rem]'>
           Prove
           <br />
           you were
@@ -86,95 +113,68 @@ const Home = () => (
         </p>
       </div>
 
-      <div
-        className='relative mx-auto h-[420px] w-full max-w-[520px] sm:h-[520px]'
-        aria-hidden
-      >
-        {fan.map((c, i) => (
-          <motion.div
-            key={c.artist}
-            className='absolute left-1/2 top-1/2 w-[46%] max-w-[240px]'
-            style={{ zIndex: i === 1 ? 3 : 1 }}
-            initial={{ opacity: 0, x: "-50%", y: "-40%", rotate: 0 }}
-            animate={{
-              opacity: 1,
-              x: `calc(-50% + ${c.x})`,
-              y: i === 1 ? "-54%" : "-46%",
-              rotate: c.rotate,
-            }}
-            transition={{
-              type: "spring",
-              stiffness: 90,
-              damping: 14,
-              delay: 0.15 + i * 0.08,
-            }}
-          >
-            {i === 1 ? (
-              // The sample card, floating: its faces come from the share-image
-              // renderer, so it matches what fans actually post.
-              <FloatingLicense data={demoCard()} id={DEMO_SAMPLE_ID} />
-            ) : (
-              <LicenseCard
-                data={demoCard({
-                  number: c.n,
-                  name: c.name,
-                  username: c.user,
-                  city: c.city,
-                  photoUrl: demoAvatar(c.hue),
-                  artist: {
-                    name: c.artist,
-                    imageUrl: null,
-                    claimed: i === 2,
-                    theme: c.theme,
-                  },
-                })}
-                flat
-              />
-            )}
-          </motion.div>
-        ))}
+      <LicenseDeck cards={DECK} className='mx-auto w-full max-w-[560px]' />
+    </section>
+
+    {/* What a license carries, around the real thing. */}
+    <section
+      aria-labelledby='specs-title'
+      className='mx-auto mt-24 max-w-6xl px-5 sm:px-8'
+    >
+      <h2 id='specs-title' className='type-label text-ash'>
+        On every license
+      </h2>
+      <div className='mt-6 grid items-center gap-10 border-y border-graphite py-10 md:grid-cols-[minmax(0,320px)_1fr] md:gap-14'>
+        <div className='mx-auto w-full max-w-[280px]'>
+          <FloatingLicense data={demoCard()} id={DEMO_SAMPLE_ID} />
+          <p className='type-label mt-4 text-center text-ash'>
+            Drag to turn it
+          </p>
+        </div>
+        <dl className='grid gap-px overflow-hidden rounded-2xl border border-graphite bg-graphite sm:grid-cols-2'>
+          {SPECS.map(([label, value]) => (
+            <div key={label} className='bg-void p-6'>
+              <dt className='type-label text-volt'>{label}</dt>
+              <dd className='type-display mt-3 text-xl leading-tight sm:text-2xl'>
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
 
-    <section className='mx-auto mt-24 max-w-6xl px-5 sm:px-8'>
-      <ol className='grid gap-px overflow-hidden rounded-2xl border border-graphite bg-graphite sm:grid-cols-3'>
-        {[
-          [
-            "01",
-            "Pick anyone",
-            "Search any artist on Spotify. Their colors and photo become your card.",
-          ],
-          [
-            "02",
-            "Build it live",
-            "Photo, name, anthem, signature. The card fills in as you go.",
-          ],
-          [
-            "03",
-            "Get it stamped",
-            "Your number is yours for good. Fan #12 beats fan #12,000.",
-          ],
-        ].map(([n, title, body]) => (
-          <li key={n} className='bg-void p-6'>
-            <p className='type-label text-volt'>{n}</p>
-            <p className='type-display mt-3 text-3xl'>{title}</p>
-            <p className='mt-2 text-ash'>{body}</p>
+    <section
+      aria-labelledby='steps-title'
+      className='mx-auto mt-20 max-w-6xl px-5 sm:px-8'
+    >
+      <h2 id='steps-title' className='type-label text-ash'>
+        How it works
+      </h2>
+      <ol className='mt-8 grid gap-10 md:grid-cols-3 md:gap-8'>
+        {STEPS.map(([title, body], i) => (
+          <li key={title}>
+            <p className='type-label text-volt'>
+              {String(i + 1).padStart(2, "0")}
+            </p>
+            <p className='type-display mt-3 text-4xl'>{title}</p>
+            <p className='mt-2 max-w-xs text-ash'>{body}</p>
           </li>
         ))}
       </ol>
     </section>
 
-    <section className='mx-auto mt-16 max-w-6xl px-5 sm:px-8'>
+    <section className='mx-auto mt-20 max-w-6xl px-5 sm:px-8'>
       <div className='flex flex-col gap-6 rounded-2xl bg-volt p-8 text-void sm:flex-row sm:items-end sm:justify-between sm:p-10'>
         <div>
           <p className='type-label'>For artists & teams</p>
           <p className='type-display mt-2 text-4xl sm:text-6xl'>
-            Your fans are already here.
+            Run your next release here.
           </p>
           <p className='mt-3 max-w-lg font-medium'>
-            Claim your page to make licenses official, see who your fans are and
-            where they live, and run a custom FanSync activation for a release
-            or tour.
+            A release page fans sign up on, an early listen only licensed fans
+            can play, presale codes for your most active fans, and a release-day
+            email. You see who showed up.
           </p>
         </div>
         <Link

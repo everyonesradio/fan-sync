@@ -64,17 +64,18 @@ Next: claimed artists choose their own header image, colors and card layout for 
 
 ## Motion
 
-| Moment      | Motion                                                          | Why                         |
-| ----------- | --------------------------------------------------------------- | --------------------------- |
-| Card enters | Spring from below, −4° to 0                                     | It's handed to you          |
-| Photo       | Drops in from 1.35× and −6°, spring 260/20                      | Settles into the frame      |
-| Typing      | Each character falls 0.35em with a 3px blur, 180ms              | Ink, not pixels             |
-| Anthem      | Album art flips 180° on Y                                       | A record turning over       |
-| Playing     | Card breathes ±1.2% at 120 bpm, glow pulses                     | It hears the song           |
-| Issue       | Stamp slams (spring 520/16), laminate fades in, card turns over | The one loud moment, earned |
-| Tilt        | Pointer follows with spring 180/18, ±10° × ±14°                 | Light catches it            |
+| Moment      | Motion                                                                                                                        | Why                              |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Card enters | Spring from below, −4° to 0                                                                                                   | It's handed to you               |
+| Photo       | Drops in from 1.35× and −6°, spring 260/20                                                                                    | Settles into the frame           |
+| Typing      | Each character falls 0.35em with a 3px blur, 180ms                                                                            | Ink, not pixels                  |
+| Anthem      | Album art flips 180° on Y                                                                                                     | A record turning over            |
+| Playing     | Card breathes ±1.2% at 120 bpm, glow pulses                                                                                   | It hears the song                |
+| Issue       | Stamp slams (spring 520/16), laminate fades in, card turns over                                                               | The one loud moment, earned      |
+| Tilt        | Pointer follows with spring 180/18, ±10° × ±14°                                                                               | Light catches it                 |
+| Home deck   | Whole stack turns toward the pointer (±16°), each card drifts on its own beat, the front card is dealt to the back every 3.8s | Every artist's colors get a turn |
 
-Reduced motion: no tilt, no flip (faces swap), stamp fades, typing is instant. Weak devices (≤4 cores and ≤2 GB) start in 2D. Everyone can switch with the "Switch to 2D/3D" control.
+Reduced motion: no tilt, no flip (faces swap), stamp fades, typing is instant, the home deck holds still and changes only on tap. Weak devices (≤4 cores and ≤2 GB) start in 2D. Everyone can switch with the "Switch to 2D/3D" control.
 
 ## Voice
 

@@ -57,7 +57,11 @@ export const env = createEnv({
     NODE_ENV: process.env.NODE_ENV,
 
     BLOB_READ_WRITE_TOKEN: process.env.BLOB_READ_WRITE_TOKEN,
-    PRIVATE_BLOB_READ_WRITE_TOKEN: process.env.PRIVATE_BLOB_READ_WRITE_TOKEN,
+    // Connecting the store with prefix PRIVATE_BLOB gives this name; prefix
+    // PRIVATE gives PRIVATE_READ_WRITE_TOKEN. Either works.
+    PRIVATE_BLOB_READ_WRITE_TOKEN:
+      process.env.PRIVATE_BLOB_READ_WRITE_TOKEN ??
+      process.env.PRIVATE_READ_WRITE_TOKEN,
     SPOTIFY_CLIENT_ID: process.env.SPOTIFY_CLIENT_ID,
     SPOTIFY_CLIENT_SECRET: process.env.SPOTIFY_CLIENT_SECRET,
 

@@ -210,6 +210,38 @@ describe("licenses.create", () => {
     });
   });
 
+  it("takes an icon preset instead of a photo, and the matte finish", async () => {
+    const input = {
+      ...validInput(),
+      photo: { preset: "bolt" as const },
+      finish: "matte" as const,
+    };
+    const catalog = (await import("@/server/services/catalog")) as unknown as {
+      getCatalog: ReturnType<typeof vi.fn>;
+    };
+    catalog.getCatalog.mockResolvedValueOnce([
+      { ...DEMO_CATALOG[1], id: input.anthem.id },
+    ]);
+    await caller().licenses.create(input);
+    const data = (
+      prisma.fan.create.mock.calls[0] as unknown as [
+        { data: Record<string, unknown> },
+      ]
+    )[0].data;
+    expect(data.profilePicture).toBe("/presets/bolt.png");
+    expect(data.photoPath).toBeNull();
+    expect(data.cardFinish).toBe("matte");
+  });
+
+  it("rejects presets that don't exist", async () => {
+    await expect(
+      caller().licenses.create({
+        ...validInput(),
+        photo: { preset: "../../etc" as never },
+      })
+    ).rejects.toThrow();
+  });
+
   it("blocks under-13s and EU under-16s", async () => {
     await expect(
       caller("US").licenses.create({ ...validInput(), birthDate: "2015-01-01" })

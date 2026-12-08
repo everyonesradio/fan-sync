@@ -122,6 +122,8 @@ model Fan {
   location       String
   profilePicture String
   photoPath      String?
+  /// "artist" (default) or "matte". See CARD_FINISHES in src/lib/color.ts.
+  cardFinish     String?
   /// Legacy PNG data URL. New licenses store `signaturePath` (SVG path data).
   signature      String?
   signaturePath  String?

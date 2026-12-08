@@ -93,6 +93,7 @@ function Card({
   shadow?: boolean;
 }) {
   const t = data.artist.theme;
+  const band = t.band ?? t.paper;
   const u = w / 100; // 1 "cqw"
   const h = w * 1.6;
   const pattern = svgDataUri(
@@ -197,15 +198,13 @@ function Card({
               maxWidth: 66 * u,
             }}
           >
-            <div style={{ ...label, color: t.paper, opacity: 1 }}>
-              FAN LICENSE
-            </div>
+            <div style={{ ...label, color: band, opacity: 1 }}>FAN LICENSE</div>
             <div
               style={{
                 fontSize: 10 * u,
                 fontWeight: 900,
                 lineHeight: 0.95,
-                color: t.paper,
+                color: band,
                 textTransform: "uppercase",
                 letterSpacing: -0.2 * u,
               }}
@@ -220,11 +219,11 @@ function Card({
               fontSize: 2.2 * u,
               padding: `${0.9 * u}px ${2.2 * u}px`,
               borderRadius: 99 * u,
-              color: data.artist.claimed ? t.ink : t.paper,
+              color: data.artist.claimed ? t.onAccent ?? t.ink : band,
               background: data.artist.claimed ? t.accent : "transparent",
               border: data.artist.claimed
                 ? "none"
-                : `${0.3 * u}px solid ${t.paper}`,
+                : `${0.3 * u}px solid ${band}`,
             }}
           >
             {data.artist.claimed ? "OFFICIAL" : "UNOFFICIAL"}

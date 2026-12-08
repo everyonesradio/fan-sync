@@ -13,6 +13,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useDebounced } from "@/hooks/useDebounced";
 import { formatFollowers } from "@/lib/slug";
 import { api } from "@/utils/trpc";
+
 import { cn } from "@lib/utils";
 
 type Props = { autoFocus?: boolean; className?: string; placeholder?: string };

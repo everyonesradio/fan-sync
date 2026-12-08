@@ -37,6 +37,7 @@ import { DEFAULT_PRESET, presetUrl, type PhotoPresetId } from "@/lib/presets";
 import { formatLicenseNumber } from "@/lib/slug";
 import type { Catalog } from "@/types/catalog";
 import { api } from "@/utils/trpc";
+
 import { cn } from "@lib/utils";
 
 import {

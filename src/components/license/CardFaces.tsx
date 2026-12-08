@@ -8,6 +8,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 // ** Custom Components, Hooks, Utils, etc.
 import { formatLicenseNumber, formatSerial } from "@/lib/slug";
+
 import { cn } from "@lib/utils";
 
 import { guillocheSvg, seedFrom, svgDataUri } from "./guilloche";

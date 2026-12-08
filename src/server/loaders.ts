@@ -1,5 +1,6 @@
 // ** Custom Components, Hooks, Utils, etc.
 import { DEMO_ARTIST } from "@/fixtures/demo";
+
 import prisma from "@lib/prisma";
 
 import {

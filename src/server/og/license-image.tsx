@@ -1,10 +1,10 @@
 /* eslint-disable @next/next/no-img-element -- satori renders <img>, not next/image */
 
 // ** Third-Party Imports
+import { ImageResponse } from "next/og";
+
 import { readFile } from "fs/promises";
 import { join } from "path";
-
-import { ImageResponse } from "next/og";
 
 // ** Custom Components, Hooks, Utils, etc.
 import {

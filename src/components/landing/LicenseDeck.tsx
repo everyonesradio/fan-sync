@@ -15,6 +15,7 @@ import {
 // ** Custom Components, Hooks, Utils, etc.
 import { LicenseCard } from "@/components/license";
 import type { CardData } from "@/components/license/types";
+
 import { cn } from "@lib/utils";
 
 /** Where each card sits in the deck: 0 is the front. */

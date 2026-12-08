@@ -15,6 +15,7 @@ import { StubWall } from "@/components/StubWall";
 import { useFlatMode } from "@/hooks/useFlatMode";
 import { formatLicenseNumber } from "@/lib/slug";
 import { publicLicense, type PublicLicense } from "@/server/services/licenses";
+
 import prisma from "@lib/prisma";
 
 export const getServerSideProps: GetServerSideProps<{

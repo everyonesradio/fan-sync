@@ -15,6 +15,7 @@ import Meta from "@/components/Meta";
 import { Page } from "@/components/shell/Layout";
 import { formatLicenseNumber } from "@/lib/slug";
 import { api } from "@/utils/trpc";
+
 import { cn } from "@lib/utils";
 
 /** Reads the edit token from #t=… (email link) or this device, then forgets the hash. */
